@@ -30,6 +30,11 @@ export function WorkspaceScreen({ workspace, onChanged, onSwitch }: {
     })
   }
   useEffect(fetchMissingProgress, [goalIds.join()])
+  useEffect(() => {
+    if (!pastLog) return
+    const t = setTimeout(() => setPastLog(null), 3000)
+    return () => clearTimeout(t)
+  }, [pastLog])
 
   async function pickGoal(goal: Goal, widget?: Widget) {
     if (widget) {
@@ -101,7 +106,6 @@ export function WorkspaceScreen({ workspace, onChanged, onSwitch }: {
             if (date === today()) return setProgress((p) => ({ ...p, [goalId]: amount }))
             const day = new Date(`${date}T00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
             setPastLog({ goalId, text: `Logged ${amount} for ${day}` })
-            setTimeout(() => setPastLog(null), 3000)
           }} />
       )}
       {sheet?.kind === 'pick' && (

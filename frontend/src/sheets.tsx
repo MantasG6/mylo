@@ -13,6 +13,7 @@ export function LogSheet({ goal, onClose, onSaved }: {
 }) {
   const [date, setDate] = useState(today())
   const [amount, setAmount] = useState('')
+  const touched = useRef(false) // the user typed an Amount for this date: a late load must not overwrite it
   const load = useAction()
   const save = useAction()
 
@@ -21,9 +22,9 @@ export function LogSheet({ goal, onClose, onSaved }: {
     if (date) load.run(async () => {
       try {
         const p = await api<Progress>('GET', `/goals/${goal.id}/progress/${date}`)
-        if (!stale) setAmount(p.id ? String(p.amount) : '')
+        if (!stale && !touched.current) setAmount(p.id ? String(p.amount) : '')
       } catch (e) {
-        if (!stale) setAmount('')
+        if (!stale && !touched.current) setAmount('')
         throw e
       }
     })
@@ -40,9 +41,9 @@ export function LogSheet({ goal, onClose, onSaved }: {
         <FormError error={load.error} fields={[]} onRetry={load.retry} />
         <FormError error={save.error} fields={['amount', 'effectiveDate']} onRetry={save.retry} />
         <Field label="Effective Date" name="effectiveDate" type="date" required max={today()}
-          value={date} onChange={(e) => setDate(e.target.value)} error={save.error} />
+          value={date} onChange={(e) => { touched.current = false; setDate(e.target.value) }} error={save.error} />
         <Field label="Amount" name="amount" type="number" step="0.001" required data-autofocus
-          value={amount} onChange={(e) => setAmount(e.target.value)} error={save.error} />
+          value={amount} onChange={(e) => { touched.current = true; setAmount(e.target.value) }} error={save.error} />
         <p className="hint">Replaces the amount for this day. 0 clears it.</p>
         <Actions busy={save.busy} disabled={load.busy} onCancel={onClose} />
       </form>
@@ -54,7 +55,7 @@ export function LogSheet({ goal, onClose, onSaved }: {
 function GoalFields({ goal, error }: { goal?: Goal; error: ReturnType<typeof useAction>['error'] }) {
   return (
     <>
-      <Field label="Name" name="name" required maxLength={25} defaultValue={goal?.name} error={error} data-autofocus />
+      <Field label="Name" name="name" required maxLength={25} defaultValue={goal?.name} error={error} autoFocus data-autofocus />
       <Field label="Target" name="target" type="number" step="0.001" required defaultValue={goal?.target} error={error} />
     </>
   )
