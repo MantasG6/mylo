@@ -23,7 +23,7 @@ Two destinations only: **Workspace** (home) and **Goals**. Logging Progress is a
 | `#/w/:id` | Workspace screen |
 | `#/goals` | Goals screen |
 
-Navigation: mobile = bottom bar with two items (Workspace, Goals). Desktop = left sidebar (see section 5).
+Navigation: mobile = bottom bar with two items (Workspace, Goals); Workspace returns to the last Workspace viewed. Desktop = left sidebar (see section 5).
 Switching Workspace: on mobile, tapping the Workspace name in the header opens a list of Workspaces (+ "New Workspace").
 
 ### 2.1 Workspace screen
@@ -36,9 +36,10 @@ Shown:
 
 Actions:
 - `Log` -> Log Progress sheet (2.3).
-- Tile menu (kebab, top-right): `Change Goal`, `Remove from Workspace`.
+- Tile menu (kebab, top-right): `Change Goal`, `Remove from Workspace` (no confirm: the Goal is kept).
+- `Choose Goal`, `Change Goal` and `+ Add Widget` share one Goal picker, which always offers `New Goal`.
 - `+ Add Widget` -> sheet listing Goals to pick from, plus `New Goal` (inline name + Target form, creates the Goal then the Widget).
-  New Position = highest Position in the Workspace + 1 (or 1).
+  New Position = highest Position in the Workspace + 1 (or 1). If the Goal is created but the Widget fails, Retry repeats only the Widget request.
 - Rename / Delete Workspace (delete asks to confirm: "Widgets are removed; Goals are kept.").
 
 Endpoints:
@@ -49,10 +50,12 @@ Endpoints:
 - `GET /api/goals` for the Goal picker; `POST /api/goals` for `New Goal`.
 
 ### 2.2 Goals screen
-Shown: list of all Goals (name, Target), newest first, `+ New Goal` button.
+Shown: list of all Goals (name, Target), newest first (id descending), `+ New Goal` button.
 Actions:
+- Tapping a row opens the edit sheet (no separate edit button).
 - New / edit Goal: sheet with `Name` (1-25 chars) and `Target` (number, up to 3 decimals). Save / Cancel.
-- Delete Goal (from the edit sheet): confirm "Deletes the Goal and all its Progress. Widgets showing it become Empty Widgets."
+- After a Goal is saved or deleted, Workspaces are re-fetched (tiles show Goal names).
+- Delete Goal (danger button below Save / Cancel in the edit sheet): confirm "Deletes the Goal and all its Progress. Widgets showing it become Empty Widgets."
 - `Log` on each row opens the same Log Progress sheet.
 Endpoints: `GET /api/goals`, `POST /api/goals`, `PATCH /api/goals/{id}`, `DELETE /api/goals/{id}`.
 
@@ -92,7 +95,7 @@ UI elements (build only these):
 - **Button**: height 44, padding 0 16, radius 8, 15/600. Variants: primary (filled `--primary`, white text), secondary (white, 1px border), danger (text `--danger`, no fill). Icon button 44x44 for menus.
 - **Input**: height 44, 1px `--border`, radius 8, label above (13, `--muted`), error message below in `--danger`.
 - **Widget tile**: `--surface`, 1px border, radius 12, padding 16, min-height 120. Empty Widget and `+ Add Widget`: dashed border, muted text, no fill.
-- **Progress bar**: height 8, track `--border`, fill `--primary` (`--success` when full), radius 999, no animation needed.
+- **Progress bar**: height 8, track `--border`, fill `--primary` (`--success` when amount >= Target, including Target 0), radius 999, no animation needed.
 - **Sheet**: bottom sheet on mobile (full width, max 90vh), centred dialog max-width 440 on desktop. Also used for confirms.
 - **Menu**: small popover list under the kebab button.
 - **Nav**: bottom bar (height 56, two items, icon + label) / sidebar.
@@ -109,7 +112,7 @@ Mobile first; one breakpoint at **768px**, a second at **1200px** for columns on
 Tile order is always Position order, left to right, top to bottom.
 
 ## 6. Empty / loading / error states
-- **Loading**: first load shows grey placeholder tiles (no spinners, no animation). Buttons show "Saving..." and are disabled while a request runs.
+- **Loading**: first load shows grey placeholder tiles (no spinners, no animation). Until today's Progress loads, a tile shows "Today: – / Target" with an empty bar. Buttons show "Saving..." and are disabled while a request runs.
 - **Empty**: no Workspaces -> centred "Create your first Workspace" with name input + button. Empty Workspace -> only the `+ Add Widget` tile with hint "Add a Goal to keep yourself accountable". No Goals -> "No Goals yet" + `New Goal`.
 - **Errors**: 400 -> show the `errors` map under the matching inputs, else `detail` above the form. 404/409 -> `detail` in the sheet (409: "That Position is taken - refresh and try again"). Network/5xx -> banner "Can't reach Mylo" + `Retry`. Never lose what the user typed on error.
 
