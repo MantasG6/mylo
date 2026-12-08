@@ -13,6 +13,14 @@ spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/mylo
 
+  # Access tokens come from Auth0 (see README "Sign-in"). Set the AUTH0_* values in secrets.yaml or the environment.
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://${mylo.auth.domain}/
+          audiences: ${mylo.auth.audience}
+
   # Hibernate and JPA configuration
   jpa:
     hibernate:
@@ -28,3 +36,9 @@ springdoc:
     path: /docs
   # stable key order keeps the committed docs/openapi.yaml snapshot diff-friendly
   writer-with-order-by-keys: true
+
+mylo:
+  auth:
+    domain: ${AUTH0_DOMAIN}
+    client-id: ${AUTH0_CLIENT_ID}
+    audience: ${AUTH0_AUDIENCE}

@@ -17,6 +17,8 @@ import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
+import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 
 /**
@@ -32,6 +34,7 @@ public class OpenApiConfig {
     private static final String PROBLEM_JSON = "application/problem+json";
     private static final String PROBLEM_DETAIL = "ProblemDetail";
     private static final String VALIDATION_PROBLEM_DETAIL = "ValidationProblemDetail";
+    private static final String BEARER_AUTH = "bearerAuth";
 
     /**
      * Request DTOs shared by create (POST) and update (PATCH) operations.
@@ -62,10 +65,19 @@ public class OpenApiConfig {
                                 Errors follow [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457). \
                                 Validation errors add an `errors` map from the invalid field \
                                 (or path variable) to its messages."""))
+                .addSecurityItem(new SecurityRequirement().addList(BEARER_AUTH))
                 .externalDocs(new ExternalDocumentation()
                         .description("GitHub repository")
                         .url(GITHUB))
                 .components(new Components()
+                        .addSecuritySchemes(BEARER_AUTH, new SecurityScheme()
+                                .type(SecurityScheme.Type.HTTP)
+                                .scheme("bearer")
+                                .bearerFormat("JWT")
+                                .description("Auth0 access token for the Mylo API audience. "
+                                        + "Every Workspace, Widget, Goal and Progress belongs to the User "
+                                        + "who created it; other Users' resources respond 404 Not Found. "
+                                        + "Requests without a valid token respond 401 Unauthorized."))
                         .addSchemas(PROBLEM_DETAIL, problemDetailSchema())
                         .addSchemas(VALIDATION_PROBLEM_DETAIL, validationProblemDetailSchema())
                         .addResponses(OpenApiResponses.BAD_REQUEST, errorResponse(

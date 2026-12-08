@@ -36,3 +36,30 @@ npm install
 npm run dev     # http://localhost:5173
 npm run build   # type check + build into target/classes/static
 ```
+
+## Sign-in
+People sign in with [Auth0](https://auth0.com). The API only accepts Auth0 access tokens, and every
+Workspace, Widget, Goal and Progress belongs to the User who created it: other Users' data is never listed
+and responds 404. The first User to sign in gets all data created before sign-in existed.
+
+To set up an Auth0 tenant:
+
+1. **APIs > Create API**: any name, an identifier such as `https://api.mylo.app` (this is the audience),
+   signing algorithm RS256. In its settings, turn on **Allow Offline Access** so the app can stay signed in.
+2. **Applications > Create Application > Single Page Web Applications**. In its settings:
+   - Allowed Callback URLs, Allowed Logout URLs and Allowed Web Origins:
+     `http://localhost:5173, http://localhost:8080` plus your production URL.
+   - Turn on **Refresh Token Rotation**.
+3. Give the backend the tenant's settings, either as `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID` and `AUTH0_AUDIENCE`
+   environment variables or in `src/main/resources/secrets.yaml` (git-ignored):
+
+   ```yaml
+   mylo:
+     auth:
+       domain: your-tenant.eu.auth0.com
+       client-id: the SPA's Client ID
+       audience: https://api.mylo.app
+   ```
+
+The UI reads these from `GET /api/auth/config`, so the same build works with any tenant.
+In Swagger UI, use **Authorize** with an access token to try the API.

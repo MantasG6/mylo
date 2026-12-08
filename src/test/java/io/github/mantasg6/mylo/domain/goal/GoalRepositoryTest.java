@@ -13,12 +13,13 @@ import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
 
 import io.github.mantasg6.mylo.core.database.JpaConfig;
+import io.github.mantasg6.mylo.core.database.UserTenantResolver;
 import io.github.mantasg6.mylo.domain.goal.progress.Progress;
 import io.github.mantasg6.mylo.domain.goal.progress.ProgressId;
 import io.github.mantasg6.mylo.domain.goal.progress.ProgressRepository;
 
 @DataJpaTest
-@Import(JpaConfig.class)
+@Import({JpaConfig.class, UserTenantResolver.class})
 public class GoalRepositoryTest {
 
     @Autowired

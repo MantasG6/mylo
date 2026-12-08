@@ -3,6 +3,7 @@ package io.github.mantasg6.mylo.core.database;
 import java.time.Instant;
 import java.util.UUID;
 
+import org.hibernate.annotations.TenantId;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
@@ -23,6 +24,8 @@ import lombok.Setter;
 @EntityListeners(AuditingEntityListener.class)
 public abstract class BaseEntityNoId {
 
+    /** Owner. Set and filtered by Hibernate, see {@link UserTenantResolver}. */
+    @TenantId
     @Column(name = "user_id")
     private UUID userId;
 

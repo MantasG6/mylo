@@ -9,6 +9,7 @@ import java.net.URI;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -18,6 +19,8 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 import io.github.mantasg6.mylo.core.exception.ValidationProblemDetail;
 
 @WebMvcTest(GoalController.class)
+// Controller tests skip the security filters; UserScopingIT covers authentication.
+@AutoConfigureMockMvc(addFilters = false)
 @AutoConfigureRestTestClient
 public class GoalControllerTest {
 
