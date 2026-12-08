@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, type Workspace } from './api'
+import { useSignOut } from './auth'
 import { GoalsScreen } from './GoalsScreen'
 import { NameForm, NameSheet } from './sheets'
 import { Banner, Sheet, useAction } from './ui'
@@ -28,6 +29,7 @@ export function App() {
   const [workspaces, setWorkspaces] = useState<Workspace[] | null>(null)
   const [sheet, setSheet] = useState<'switch' | 'new' | null>(null)
   const load = useAction()
+  const signOut = useSignOut()
 
   const fetchWorkspaces = async () => setWorkspaces((await api<Workspace[]>('GET', '/workspaces')).sort((a, b) => a.id - b.id))
   // Never throws: a failed refresh shows the banner below, whose Retry repeats only this GET, not the write before it.
@@ -85,6 +87,7 @@ export function App() {
         <button className="secondary" onClick={() => setSheet('new')}>+ New Workspace</button>
         <hr />
         <a href="#/goals" className={onGoals ? 'active' : ''}>Goals</a>
+        <button className="link sign-out" onClick={signOut}>Sign out</button>
       </nav>
 
       <main>
@@ -107,6 +110,7 @@ export function App() {
             ))}
           </ul>
           <button className="secondary" onClick={() => setSheet('new')}>+ New Workspace</button>
+          <button className="link" onClick={signOut}>Sign out</button>
         </Sheet>
       )}
       {sheet === 'new' && <NameSheet title="New Workspace" onClose={() => setSheet(null)} onSave={createWorkspace} />}

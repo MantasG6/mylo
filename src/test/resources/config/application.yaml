@@ -1,0 +1,7 @@
+# Loaded on top of src/main/resources/application.yaml in tests.
+# Tests never call Auth0: ITs replace the JwtDecoder (see BaseIT).
+mylo:
+  auth:
+    domain: test.mylo.invalid
+    client-id: test-client
+    audience: https://api.mylo.test

@@ -12,12 +12,21 @@ export class ApiError extends Error {
   }
 }
 
+// Set by AuthGate once signed in: returns a fresh Auth0 access token for the Mylo API.
+let getAccessToken: (() => Promise<string>) | null = null
+export function setAccessTokenGetter(getter: (() => Promise<string>) | null) {
+  getAccessToken = getter
+}
+
 export async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
   let res: Response
   try {
+    const headers: Record<string, string> = {}
+    if (body !== undefined) headers['Content-Type'] = 'application/json'
+    if (getAccessToken) headers.Authorization = `Bearer ${await getAccessToken()}`
     res = await fetch(`/api${path}`, {
       method,
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {

@@ -1,6 +1,7 @@
 package io.github.mantasg6.mylo.domain.goal.widget;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.http.HttpHeaders.AUTHORIZATION;
 
 import java.math.BigDecimal;
 import java.net.URI;
@@ -40,19 +41,37 @@ public class GoalWidgetIT extends BaseIT {
     @Autowired private GoalWidgetRepository goalWidgetRepository;
     @Autowired private GoalRepository goalRepository;
 
+    private static final String OWNER = "goal-widget-owner";
+
     private Workspace workspace;
     private Goal goal;
 
     @BeforeAll
     void setUpWorkspace() {
-        workspace = new Workspace();
-        workspace.setName("Test Workspace");
-        workspace = workspaceRepository.save(workspace);
+        as(OWNER, () -> {
+            workspace = new Workspace();
+            workspace.setName("Test Workspace");
+            workspace = workspaceRepository.save(workspace);
 
-        goal = new Goal();
-        goal.setName("Test Goal");
-        goal.setTarget(new BigDecimal("19.014"));
-        goal = goalRepository.save(goal);
+            goal = new Goal();
+            goal.setName("Test Goal");
+            goal.setTarget(new BigDecimal("19.014"));
+            goal = goalRepository.save(goal);
+        });
+    }
+
+    /** Client signed in as the test User. */
+    private RestTestClient client() {
+        return restTestClient.mutate().defaultHeader(AUTHORIZATION, bearer(OWNER)).build();
+    }
+
+    /** Save a Goal Widget owned by the signed-in test User. */
+    private Widget saveGoalWidget(int position, Goal content) {
+        return as(OWNER, () -> {
+            Widget widget = widgetRepository.save(new Widget(workspace, position, WidgetType.GOAL));
+            goalWidgetRepository.save(new GoalWidget(widget, content));
+            return widget;
+        });
     }
 
     @AfterAll
@@ -69,10 +88,9 @@ public class GoalWidgetIT extends BaseIT {
 
     @Test
     void GET_shouldReturnOk_whenValidId() {
-        Widget widget = widgetRepository.save(new Widget(workspace, 1, WidgetType.GOAL));
-        goalWidgetRepository.save(new GoalWidget(widget, goal));
+        Widget widget = saveGoalWidget(1, goal);
 
-        WidgetResponse<GoalResponse> actual = restTestClient.get().uri("/api/widgets/{id}", widget.getId())
+        WidgetResponse<GoalResponse> actual = client().get().uri("/api/widgets/{id}", widget.getId())
                 .exchange()
                 .expectStatus().isOk()
                 .expectBody(new ParameterizedTypeReference<WidgetResponse<GoalResponse>>() {})
@@ -94,7 +112,7 @@ public class GoalWidgetIT extends BaseIT {
                 .contentId(goal.getId())
                 .build();
 
-        EntityExchangeResult<WidgetResponse<GoalResponse>> result = restTestClient.post().uri("/api/widgets")
+        EntityExchangeResult<WidgetResponse<GoalResponse>> result = client().post().uri("/api/widgets")
                 .body(request)
                 .exchange()
                 .expectStatus().isCreated()
@@ -122,7 +140,7 @@ public class GoalWidgetIT extends BaseIT {
                 .contentId(99L)
                 .build();
 
-        ProblemDetail actual = restTestClient.post().uri("/api/widgets")
+        ProblemDetail actual = client().post().uri("/api/widgets")
                 .body(request)
                 .exchange()
                 .expectStatus().isNotFound()
@@ -139,15 +157,14 @@ public class GoalWidgetIT extends BaseIT {
 
     @Test
     void PATCH_shouldReturnNotFoundAndRollback_whenNewGoalNotFound() {
-        Widget widget = widgetRepository.save(new Widget(workspace, 1, WidgetType.GOAL));
-        goalWidgetRepository.save(new GoalWidget(widget, goal));
+        Widget widget = saveGoalWidget(1, goal);
         WidgetRequest request = WidgetRequest.builder()
                 .workspaceId(workspace.getId())
                 .position(2)
                 .contentId(99L)
                 .build();
 
-        ProblemDetail actual = restTestClient.patch().uri("/api/widgets/{id}", widget.getId())
+        ProblemDetail actual = client().patch().uri("/api/widgets/{id}", widget.getId())
                 .body(request)
                 .exchange()
                 .expectStatus().isNotFound()
@@ -170,23 +187,24 @@ public class GoalWidgetIT extends BaseIT {
 
     @Test
     void DELETE_goal_shouldReturnNoContentAndLeaveEmptyWidget_whenGoalHasProgressAndWidget() {
-        Goal doomed = new Goal();
-        doomed.setName("Doomed Goal");
-        doomed.setTarget(BigDecimal.ONE);
-        doomed = goalRepository.save(doomed);
-        restTestClient.put().uri("/api/goals/{id}/progress/{date}", doomed.getId(), "2024-01-01")
+        Goal doomed = as(OWNER, () -> {
+            Goal created = new Goal();
+            created.setName("Doomed Goal");
+            created.setTarget(BigDecimal.ONE);
+            return goalRepository.save(created);
+        });
+        client().put().uri("/api/goals/{id}/progress/{date}", doomed.getId(), "2024-01-01")
                 .body(java.util.Map.of("amount", 1))
                 .exchange()
                 .expectStatus().isOk();
-        Widget widget = widgetRepository.save(new Widget(workspace, 1, WidgetType.GOAL));
-        goalWidgetRepository.save(new GoalWidget(widget, doomed));
+        Widget widget = saveGoalWidget(1, doomed);
 
-        restTestClient.delete().uri("/api/goals/{id}", doomed.getId())
+        client().delete().uri("/api/goals/{id}", doomed.getId())
                 .exchange()
                 .expectStatus().isNoContent();
 
         assertThat(goalRepository.findById(doomed.getId())).isEmpty();
-        restTestClient.get().uri("/api/widgets/{id}", widget.getId())
+        client().get().uri("/api/widgets/{id}", widget.getId())
                 .exchange()
                 .expectStatus().isOk()
                 .expectBody().jsonPath("$.content").isEmpty();

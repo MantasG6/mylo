@@ -48,6 +48,9 @@ button:disabled { opacity: .6; cursor: default; }
 .primary:hover:not(:disabled) { background: var(--primary-hover); }
 .secondary { background: var(--surface); border-color: var(--border); }
 .danger { color: var(--danger); }
+.link { color: var(--muted); font-weight: 500; }
+.link:hover { color: var(--text); }
+.wide { width: 100%; }
 .icon { width: 44px; padding: 0; font-size: 20px; }
 
 /* Inputs */
@@ -166,6 +169,7 @@ li.placeholder { height: 56px; border-radius: 8px; }
 
 .empty { display: grid; gap: 16px; justify-items: center; text-align: center; margin: 32px auto; max-width: 360px; }
 .empty form { width: 100%; text-align: left; }
+.signin { min-height: 100vh; margin: 0 auto; align-content: center; padding: var(--pad); }
 
 .banner {
   display: flex;
@@ -214,6 +218,7 @@ li.placeholder { height: 56px; border-radius: 8px; }
   .sidebar a { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; overflow-wrap: anywhere; }
   .sidebar a:hover { background: var(--bg); }
   .sidebar a.active { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+  .sidebar .sign-out { margin-top: auto; justify-content: flex-start; text-align: left; padding: 0 12px; }
   .sidebar hr { width: 100%; border: none; border-top: 1px solid var(--border); margin: 12px 0; }
   .switch { display: none; }
   .plain { display: inline; }

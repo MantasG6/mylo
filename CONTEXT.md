@@ -4,6 +4,12 @@ Mylo is an accountability environment: a user sets Goals, logs Progress against 
 
 ## Language
 
+### People
+
+**User**:
+A person who signs in to Mylo. Every Workspace, Widget, Goal and Progress belongs to exactly one User, and only that User can see or change it.
+_Avoid_: Account, member, owner
+
 ### Arrangement
 
 **Workspace**:

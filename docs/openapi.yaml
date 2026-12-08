@@ -12,17 +12,36 @@ externalDocs:
 servers:
 - description: Generated server url
   url: http://localhost
+security:
+- bearerAuth: []
 tags:
 - description: "Goals the user wants to achieve, each measured against a Target."
   name: Goals
 - description: Named boards the user arranges with Widgets.
   name: Workspaces
+- description: How clients sign in.
+  name: Auth
 - description: "Tiles placed at a Position in a Workspace, each showing its Widget\
     \ Content."
   name: Widgets
 - description: "Amounts logged towards a Goal, one per Effective Date."
   name: Progress
 paths:
+  /api/auth/config:
+    get:
+      description: Get the Auth0 settings to sign in with. Needs no access token.
+      operationId: getAuthConfig
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthProperties"
+          description: "Auth0 domain, client ID and API audience."
+      security: []
+      summary: Get the Auth0 settings to sign in with.
+      tags:
+      - Auth
   /api/goals:
     get:
       description: List all Goals.
@@ -507,6 +526,19 @@ components:
       description: A resource referenced by the path or the request body does not
         exist.
   schemas:
+    AuthProperties:
+      type: object
+      description: Auth0 settings the web UI needs to sign people in.
+      properties:
+        audience:
+          type: string
+          description: Identifier of the Auth0 API that access tokens are issued for.
+        clientId:
+          type: string
+          description: Client ID of the Auth0 single page application.
+        domain:
+          type: string
+          description: "Auth0 tenant domain, e.g. `mylo.eu.auth0.com`."
     GoalRequest:
       type: object
       description: |-
@@ -744,3 +776,12 @@ components:
           description: Widgets in the Workspace.
           items:
             $ref: "#/components/schemas/WidgetResponse"
+  securitySchemes:
+    bearerAuth:
+      bearerFormat: JWT
+      description: "Auth0 access token for the Mylo API audience. Every Workspace,\
+        \ Widget, Goal and Progress belongs to the User who created it; other Users'\
+        \ resources respond 404 Not Found. Requests without a valid token respond\
+        \ 401 Unauthorized."
+      scheme: bearer
+      type: http
