@@ -4,13 +4,14 @@ import { ApiError } from './api'
 
 /** Bottom sheet on mobile, centred dialog on desktop. Native <dialog> gives Esc and focus handling;
  * a click on the dialog itself (outside .sheet-body) is a backdrop click. */
-export function Sheet({ title, onClose, children }: { title: ReactNode; onClose: () => void; children: ReactNode }) {
+export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => ref.current?.showModal(), [])
   return (
     <dialog
       ref={ref}
       className="sheet"
+      aria-label={title}
       onCancel={(e) => { e.preventDefault(); onClose() }}
       onClick={(e) => e.target === ref.current && onClose()}
     >
@@ -31,10 +32,10 @@ export function Menu({ label, items }: { label: string; items: [string, () => vo
       {open && (
         <>
           <div className="menu-backdrop" onClick={() => setOpen(false)} />
-          <ul role="menu">
+          <ul>
             {items.map(([text, action, danger]) => (
               <li key={text}>
-                <button role="menuitem" className={danger ? 'danger' : ''} onClick={() => { setOpen(false); action() }}>
+                <button className={danger ? 'danger' : ''} onClick={() => { setOpen(false); action() }}>
                   {text}
                 </button>
               </li>
@@ -50,7 +51,7 @@ export function Banner({ onRetry }: { onRetry: () => void }) {
   return (
     <div className="banner" role="alert">
       Can't reach Mylo
-      <button className="secondary" onClick={onRetry}>Retry</button>
+      <button type="button" className="secondary" onClick={onRetry}>Retry</button>
     </div>
   )
 }
@@ -97,11 +98,11 @@ export function FormError({ error, fields, onRetry }: { error: ApiError | null; 
 }
 
 /** Save / Cancel row. */
-export function Actions({ busy, onCancel, label = 'Save' }: { busy: boolean; onCancel: () => void; label?: string }) {
+export function Actions({ busy, disabled, onCancel, label = 'Save' }: { busy: boolean; disabled?: boolean; onCancel: () => void; label?: string }) {
   return (
     <div className="actions">
       <button type="button" className="secondary" onClick={onCancel}>Cancel</button>
-      <button type="submit" className="primary" disabled={busy}>{busy ? 'Saving...' : label}</button>
+      <button type="submit" className="primary" disabled={busy || disabled}>{busy ? 'Saving...' : label}</button>
     </div>
   )
 }

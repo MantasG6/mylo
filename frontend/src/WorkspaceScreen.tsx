@@ -9,11 +9,10 @@ type SheetState =
   | { kind: 'rename' }
   | { kind: 'delete' }
 
-export function WorkspaceScreen({ workspace, onChanged, onSwitch, onDeleted }: {
+export function WorkspaceScreen({ workspace, onChanged, onSwitch }: {
   workspace: Workspace
   onChanged: () => Promise<void> // re-fetches the Workspaces
   onSwitch: () => void
-  onDeleted: () => void
 }) {
   const [sheet, setSheet] = useState<SheetState | null>(null)
   const [progress, setProgress] = useState<Record<number, number>>({}) // today's amount by Goal id
@@ -109,7 +108,7 @@ export function WorkspaceScreen({ workspace, onChanged, onSwitch, onDeleted }: {
       {sheet?.kind === 'delete' && (
         <ConfirmSheet title={`Delete ${workspace.name}?`} message="Widgets are removed; Goals are kept."
           confirm="Delete Workspace" onClose={close}
-          onConfirm={async () => { await api('DELETE', `/workspaces/${workspace.id}`); close(); onDeleted() }} />
+          onConfirm={async () => { await api('DELETE', `/workspaces/${workspace.id}`); await onChanged(); location.hash = '#/' }} />
       )}
     </>
   )

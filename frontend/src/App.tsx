@@ -28,7 +28,6 @@ export function App() {
   const [workspaces, setWorkspaces] = useState<Workspace[] | null>(null)
   const [sheet, setSheet] = useState<'switch' | 'new' | null>(null)
   const load = useAction()
-  const firstForm = useAction()
 
   const fetchWorkspaces = async () => setWorkspaces((await api<Workspace[]>('GET', '/workspaces')).sort((a, b) => a.id - b.id))
   useEffect(() => { load.run(fetchWorkspaces) }, [])
@@ -63,12 +62,12 @@ export function App() {
     screen = (
       <div className="empty">
         <h1>Create your first Workspace</h1>
-        <NameForm label="Create Workspace" action={firstForm} onSave={createWorkspace} />
+        <NameForm label="Create Workspace" onSave={createWorkspace} />
       </div>
     )
   } else if (current) {
     screen = <WorkspaceScreen key={current.id} workspace={current} onChanged={fetchWorkspaces}
-      onSwitch={() => setSheet('switch')} onDeleted={() => { setWorkspaces(workspaces.filter((w) => w !== current)); location.hash = '#/' }} />
+      onSwitch={() => setSheet('switch')} />
   }
 
   return (

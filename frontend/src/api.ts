@@ -1,6 +1,6 @@
 // Types and fetch helper for the Mylo API (docs/openapi.yaml).
 
-export type Goal = { id: number; name: string; target: number; createdAt: string }
+export type Goal = { id: number; name: string; target: number }
 export type Widget = { id: number; type: 'GOAL'; workspaceId: number; position: number; content: Goal | null }
 export type Workspace = { id: number; name: string; widgets: Widget[] }
 export type Progress = { amount: number }

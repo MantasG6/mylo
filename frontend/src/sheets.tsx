@@ -1,5 +1,5 @@
 // Sheets used by more than one screen.
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, today, type Goal, type Progress } from './api'
 import { Actions, Field, FormError, Sheet, useAction } from './ui'
 
@@ -17,10 +17,17 @@ export function LogSheet({ goal, onClose, onSaved }: {
   const save = useAction()
 
   useEffect(() => {
+    let stale = false // a later date change wins over this response
     if (date) load.run(async () => {
-      const p = await api<Progress>('GET', `/goals/${goal.id}/progress/${date}`)
-      setAmount(String(p.amount))
+      try {
+        const p = await api<Progress>('GET', `/goals/${goal.id}/progress/${date}`)
+        if (!stale) setAmount(String(p.amount))
+      } catch (e) {
+        if (!stale) setAmount('')
+        throw e
+      }
     })
+    return () => { stale = true }
   }, [date])
 
   return (
@@ -37,7 +44,7 @@ export function LogSheet({ goal, onClose, onSaved }: {
         <Field label="Amount" name="amount" type="number" step="0.001" required disabled={load.busy}
           value={amount} onChange={(e) => setAmount(e.target.value)} error={save.error} />
         <p className="hint">Replaces the amount for this day. 0 clears it.</p>
-        <Actions busy={save.busy || load.busy} onCancel={onClose} />
+        <Actions busy={save.busy} disabled={load.busy} onCancel={onClose} />
       </form>
     </Sheet>
   )
@@ -95,6 +102,7 @@ export function GoalPicker({ title, onClose, onPick }: { title: string; onClose:
   const [goals, setGoals] = useState<Goal[] | null>(null)
   const [creating, setCreating] = useState(false)
   const action = useAction()
+  const created = useRef<Goal>(undefined) // kept so Retry after a failed pick doesn't create the Goal again
 
   useEffect(() => {
     action.run(async () => setGoals((await api<Goal[]>('GET', '/goals')).sort((a, b) => b.id - a.id)))
@@ -108,12 +116,11 @@ export function GoalPicker({ title, onClose, onPick }: { title: string; onClose:
         <form onSubmit={(e) => {
           e.preventDefault()
           const body = goalFromForm(e.currentTarget)
-          let created: Goal | undefined
           action.run(async () => {
-            created = await api<Goal>('POST', '/goals', body)
-            setGoals((g) => [created!, ...(g ?? [])])
-            setCreating(false)
-          }).then(() => created && pick(created)) // separate step, so Retry after a failed pick won't create the Goal again
+            created.current ??= await api<Goal>('POST', '/goals', body)
+            await onPick(created.current)
+            onClose()
+          })
         }}>
           <FormError error={action.error} fields={['name', 'target']} onRetry={action.retry} />
           <GoalFields error={action.error} />
@@ -134,7 +141,7 @@ export function GoalPicker({ title, onClose, onPick }: { title: string; onClose:
           {goals?.length === 0 && <p className="muted">No Goals yet</p>}
           <div className="actions">
             <button className="secondary" onClick={onClose}>Cancel</button>
-            <button className="primary" onClick={() => setCreating(true)}>New Goal</button>
+            <button className="primary" onClick={() => { created.current = undefined; setCreating(true) }}>New Goal</button>
           </div>
         </>
       )}
@@ -149,23 +156,22 @@ export function NameSheet({ title, name = '', onClose, onSave }: {
   onClose: () => void
   onSave: (name: string) => Promise<void>
 }) {
-  const action = useAction()
   return (
     <Sheet title={title} onClose={onClose}>
-      <NameForm name={name} action={action} onCancel={onClose} onSave={async (n) => { await onSave(n); onClose() }} />
+      <NameForm name={name} onCancel={onClose} onSave={async (n) => { await onSave(n); onClose() }} />
     </Sheet>
   )
 }
 
 /** Workspace name form; also used inline for "Create your first Workspace". */
-export function NameForm({ name = '', label = 'Save', action, onCancel, onSave }: {
+export function NameForm({ name = '', label = 'Save', onCancel, onSave }: {
   name?: string
   label?: string
-  action: ReturnType<typeof useAction>
   onCancel?: () => void
   onSave: (name: string) => Promise<void>
 }) {
   const [value, setValue] = useState(name)
+  const action = useAction()
   return (
     <form onSubmit={submit(() => action.run(() => onSave(value)))}>
       <FormError error={action.error} fields={['name']} onRetry={action.retry} />
