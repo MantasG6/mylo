@@ -72,8 +72,8 @@ paths:
     get:
       description: |-
         Get the Progress of a Goal on one Effective Date.
-         Returns an amount of 0 when nothing is logged for that day, and currently also when the Goal
-         does not exist (see https://github.com/MantasG6/mylo/issues/3).
+        Returns an amount of 0 when nothing is logged for that day, and currently also when the Goal
+        does not exist (see https://github.com/MantasG6/mylo/issues/3).
       operationId: getProgress
       parameters:
       - description: ID of the Goal the Progress is logged for.
@@ -83,7 +83,7 @@ paths:
         schema:
           type: integer
           format: int64
-      - description: "The day to get the Progress for, as <code>YYYY-MM-DD</code>."
+      - description: "The day to get the Progress for, as `YYYY-MM-DD`."
         in: path
         name: effectiveDate
         required: true
@@ -105,7 +105,7 @@ paths:
     put:
       description: |-
         Log the Progress of a Goal on one Effective Date.
-         Replaces any amount logged for that day before; an amount of 0 removes it.
+        Replaces any amount logged for that day before; an amount of 0 removes it.
       operationId: updateProgress
       parameters:
       - description: ID of the Goal to log Progress for.
@@ -115,8 +115,8 @@ paths:
         schema:
           type: integer
           format: int64
-      - description: "The day the Progress counts towards, as <code>YYYY-MM-DD</code>;\
-          \ cannot be in the future."
+      - description: "The day the Progress counts towards, as `YYYY-MM-DD`; cannot\
+          \ be in the future."
         in: path
         name: effectiveDate
         required: true
@@ -148,8 +148,8 @@ paths:
     delete:
       description: |-
         Delete a Goal, together with all its Progress.
-         Widgets showing the Goal stay in their Workspaces as Empty Widgets.
-         Deleting a Goal that does not exist also succeeds.
+        Widgets showing the Goal stay in their Workspaces as Empty Widgets.
+        Deleting a Goal that does not exist also succeeds.
       operationId: deleteGoal
       parameters:
       - description: ID of the Goal to delete.
@@ -195,7 +195,7 @@ paths:
     patch:
       description: |-
         Update an existing Goal.
-         Only the fields present in the request are changed.
+        Only the fields present in the request are changed.
       operationId: updateGoal
       parameters:
       - description: ID of the Goal to update.
@@ -279,7 +279,7 @@ paths:
     delete:
       description: |-
         Delete a Widget. Its Widget Content is not deleted.
-         Deleting a Widget that does not exist also succeeds.
+        Deleting a Widget that does not exist also succeeds.
       operationId: deleteWidget
       parameters:
       - description: ID of the Widget to delete.
@@ -325,7 +325,7 @@ paths:
     patch:
       description: |-
         Update an existing Widget: move it, switch its Widget Content, or fill an Empty Widget.
-         Only the fields present in the request are changed.
+        Only the fields present in the request are changed.
       operationId: updateWidget
       parameters:
       - description: ID of the Widget to update.
@@ -408,7 +408,7 @@ paths:
     delete:
       description: |-
         Delete a Workspace, together with its Widgets. Their Widget Content is not deleted.
-         Deleting a Workspace that does not exist also succeeds.
+        Deleting a Workspace that does not exist also succeeds.
       operationId: deleteWorkspace
       parameters:
       - description: ID of the Workspace to delete.
@@ -511,7 +511,7 @@ components:
       type: object
       description: |-
         Details of a Goal to create or update.
-         On update, omitted fields keep their current value.
+        On update, omitted fields keep their current value.
       properties:
         name:
           type: string
@@ -571,7 +571,7 @@ components:
             \ Workspace."
         type:
           type: string
-          description: "Type of the Widget, deciding what <code>content</code> is."
+          description: "Type of the Widget, deciding what `content` is."
           enum:
           - GOAL
         updatedAt:
@@ -582,6 +582,8 @@ components:
           type: integer
           format: int64
           description: ID of the Workspace the Widget belongs to.
+      required:
+      - type
     ProblemDetail:
       type: object
       description: RFC 9457 Problem Details.
@@ -635,7 +637,7 @@ components:
       type: object
       description: |-
         The Progress of a Goal on one Effective Date.
-         When nothing is logged for that day, only <code>amount</code> (0) is set and the other fields are null.
+        When nothing is logged for that day, only `amount` (0) is set and the other fields are null.
       properties:
         amount:
           type: number
@@ -673,14 +675,13 @@ components:
       type: object
       description: |-
         Details of a Widget to create or update.
-         On update, omitted fields keep their current value.
+        On update, omitted fields keep their current value.
       properties:
         contentId:
           type: integer
           format: int64
-          description: "ID of the Widget Content: the Goal's ID when <code>type</code>\
-            \ is <code>GOAL</code>. Required on create; on update, switches the Widget\
-            \ to other content."
+          description: "ID of the Widget Content: the Goal's ID when `type` is `GOAL`.\
+            \ Required on create; on update, switches the Widget to other content."
         position:
           type: integer
           format: int32

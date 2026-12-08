@@ -97,6 +97,7 @@ public class OpenApiConfig {
                 }
             });
             WidgetResponseSchemas.apply(openApi);
+            JavadocDescriptions.apply(openApi);
         };
     }
 

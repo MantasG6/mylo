@@ -2,6 +2,7 @@ package io.github.mantasg6.mylo.core.openapi;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -35,6 +36,7 @@ class OpenApiSnapshotTest {
     @Test
     void generatedSpec_shouldMatchCommittedSnapshot() throws Exception {
         String generated = mockMvc.perform(get("/v3/api-docs.yaml"))
+                .andExpect(status().isOk())
                 .andReturn()
                 .getResponse()
                 .getContentAsString(StandardCharsets.UTF_8);

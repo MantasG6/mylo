@@ -1,6 +1,7 @@
 package io.github.mantasg6.mylo.core.openapi;
 
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -9,7 +10,6 @@ import java.util.stream.Stream;
 import io.github.mantasg6.mylo.domain.goal.GoalResponse;
 import io.github.mantasg6.mylo.domain.widget.WidgetResponse;
 import io.github.mantasg6.mylo.domain.widget.WidgetType;
-import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.media.Discriminator;
 import io.swagger.v3.oas.models.media.Schema;
@@ -53,7 +53,11 @@ final class WidgetResponseSchemas {
 
         for (WidgetType type : WidgetType.values()) {
             Class<?> content = contentOf(type);
-            ModelConverters.getInstance(true).readAll(content).forEach(schemas::putIfAbsent);
+            if (!schemas.containsKey(content.getSimpleName())) {
+                // springdoc only generates (and documents) schemas it reaches from an endpoint
+                throw new IllegalStateException("No generated schema for Widget Content " + content.getSimpleName()
+                        + " of Widget type " + type + "; expose it from an endpoint so springdoc documents it.");
+            }
 
             String name = typeSchemaName(type);
             schemas.put(name, typed(generated, type, content.getSimpleName()));
@@ -83,6 +87,12 @@ final class WidgetResponseSchemas {
     @SuppressWarnings({"rawtypes", "unchecked"})
     private static Schema<?> typed(Schema<?> generated, WidgetType type, String contentSchema) {
         Map<String, Schema> properties = new LinkedHashMap<>(generated.getProperties());
+        Set<String> required = new LinkedHashSet<>();
+        if (generated.getRequired() != null) {
+            required.addAll(generated.getRequired());
+        }
+        // the discriminator must be present in every schema it maps to
+        required.add("type");
         Schema<?> generatedType = properties.get("type");
         Schema<?> generatedContent = properties.get("content");
 
@@ -100,6 +110,7 @@ final class WidgetResponseSchemas {
                 .types(Set.of("object"))
                 .description("A Widget of type `" + type.name() + "`, showing a " + contentSchema + ".");
         typed.setProperties(properties);
+        typed.setRequired(List.copyOf(required));
         return typed;
     }
 
