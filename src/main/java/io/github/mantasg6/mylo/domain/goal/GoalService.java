@@ -66,6 +66,7 @@ public class GoalService {
         Goal goal = repository.findById(id).orElseThrow(() -> new GoalNotFoundException(id));
 
         Optional.ofNullable(request.name()).ifPresent(goal::setName);
+        Optional.ofNullable(request.target()).ifPresent(goal::setTarget);
 
         return mapper.toDto(repository.save(goal));
     }
