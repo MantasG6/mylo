@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import io.github.mantasg6.mylo.domain.goal.progress.ProgressRepository;
 import lombok.RequiredArgsConstructor;
@@ -74,6 +75,7 @@ public class GoalService {
      *
      * @param id ID of the Goal to be deleted.
      */
+    @Transactional
     public void deleteGoal(Long id) {
         progressRepository.deleteAllByGoalId(id);
         repository.deleteById(id);
