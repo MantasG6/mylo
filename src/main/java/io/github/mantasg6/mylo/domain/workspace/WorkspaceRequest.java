@@ -5,8 +5,9 @@ import jakarta.validation.constraints.Size;
 import lombok.Builder;
 
 /**
- * Workspace request DTO.
+ * Details of a Workspace to create or update.
  *
+ * @param name Name of the Workspace, 1-20 characters. Required on create and on update.
  */
 @Builder
 public record WorkspaceRequest(

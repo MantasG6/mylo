@@ -30,6 +30,7 @@
 	<properties>
 		<java.version>25</java.version>
         <springdoc-openapi.version>3.1.0</springdoc-openapi.version>
+        <therapi-javadoc.version>0.15.0</therapi-javadoc.version>
         <argLine/>
 	</properties>
 
@@ -128,6 +129,12 @@
 			<groupId>org.springdoc</groupId>
 			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
 		</dependency>
+		<!-- exposes Javadoc at runtime so springdoc can use it as API descriptions -->
+		<dependency>
+			<groupId>com.github.therapi</groupId>
+			<artifactId>therapi-runtime-javadoc</artifactId>
+			<version>${therapi-javadoc.version}</version>
+		</dependency>
 	</dependencies>
 
     <build>
@@ -155,6 +162,11 @@
                             <groupId>org.mapstruct</groupId>
                             <artifactId>mapstruct-processor</artifactId>
                             <version>1.6.3</version>
+                        </path>
+                        <path>
+                            <groupId>com.github.therapi</groupId>
+                            <artifactId>therapi-runtime-javadoc-scribe</artifactId>
+                            <version>${therapi-javadoc.version}</version>
                         </path>
                     </annotationProcessorPaths>
                 </configuration>

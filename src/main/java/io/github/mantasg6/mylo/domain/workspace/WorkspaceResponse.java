@@ -7,8 +7,13 @@ import io.github.mantasg6.mylo.domain.widget.WidgetResponse;
 import lombok.Builder;
 
 /**
- * Workspace response DTO.
+ * A Workspace: a named board of Widgets the user arranges.
  *
+ * @param id ID of the Workspace.
+ * @param name Name of the Workspace.
+ * @param widgets Widgets in the Workspace.
+ * @param createdAt When the Workspace was created.
+ * @param updatedAt When the Workspace was last changed.
  */
 @Builder
 public record WorkspaceResponse(
