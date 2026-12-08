@@ -19,7 +19,7 @@ The domain object a Widget shows — currently always a Goal. The same Goal may 
 _Avoid_: Data, payload
 
 **Empty Widget**:
-A Widget with no Widget Content, waiting for the user to fill or switch it. A legitimate state, not an error.
+A Widget whose Widget Content was deleted. It stays in its Workspace so the user can reuse it by giving it new Widget Content; a Widget is never created empty.
 _Avoid_: Broken widget, orphan widget
 
 **Position**:
