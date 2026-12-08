@@ -1,0 +1,200 @@
+// Sheets used by more than one screen.
+import { useEffect, useState, type FormEvent } from 'react'
+import { api, today, type Goal, type Progress } from './api'
+import { Actions, Field, FormError, Sheet, useAction } from './ui'
+
+const submit = (fn: () => void) => (e: FormEvent) => { e.preventDefault(); fn() }
+
+/** Log Progress for one Goal on an Effective Date (default today). */
+export function LogSheet({ goal, onClose, onSaved }: {
+  goal: Goal
+  onClose: () => void
+  onSaved?: (goalId: number, date: string, amount: number) => void
+}) {
+  const [date, setDate] = useState(today())
+  const [amount, setAmount] = useState('')
+  const load = useAction()
+  const save = useAction()
+
+  useEffect(() => {
+    if (date) load.run(async () => {
+      const p = await api<Progress>('GET', `/goals/${goal.id}/progress/${date}`)
+      setAmount(String(p.amount))
+    })
+  }, [date])
+
+  return (
+    <Sheet title={goal.name} onClose={onClose}>
+      <form onSubmit={submit(() => save.run(async () => {
+        const p = await api<Progress>('PUT', `/goals/${goal.id}/progress/${date}`, { amount: Number(amount) })
+        onSaved?.(goal.id, date, p.amount)
+        onClose()
+      }))}>
+        <FormError error={load.error} fields={[]} onRetry={load.retry} />
+        <FormError error={save.error} fields={['amount', 'effectiveDate']} onRetry={save.retry} />
+        <Field label="Effective Date" name="effectiveDate" type="date" required max={today()}
+          value={date} onChange={(e) => setDate(e.target.value)} error={save.error} />
+        <Field label="Amount" name="amount" type="number" step="0.001" required disabled={load.busy}
+          value={amount} onChange={(e) => setAmount(e.target.value)} error={save.error} />
+        <p className="hint">Replaces the amount for this day. 0 clears it.</p>
+        <Actions busy={save.busy || load.busy} onCancel={onClose} />
+      </form>
+    </Sheet>
+  )
+}
+
+/** Name + Target inputs, shared by the Goal sheet and the Goal picker. */
+function GoalFields({ goal, error }: { goal?: Goal; error: ReturnType<typeof useAction>['error'] }) {
+  return (
+    <>
+      <Field label="Name" name="name" required maxLength={25} defaultValue={goal?.name} error={error} autoFocus />
+      <Field label="Target" name="target" type="number" step="0.001" required defaultValue={goal?.target} error={error} />
+    </>
+  )
+}
+
+const goalFromForm = (form: HTMLFormElement) => {
+  const data = new FormData(form)
+  return { name: String(data.get('name')), target: Number(data.get('target')) }
+}
+
+/** Create a Goal, or edit / delete an existing one. */
+export function GoalSheet({ goal, onClose, onChanged }: { goal?: Goal; onClose: () => void; onChanged: () => void }) {
+  const [confirming, setConfirming] = useState(false)
+  const action = useAction()
+  const done = () => { onChanged(); onClose() }
+
+  if (goal && confirming) {
+    return (
+      <ConfirmSheet title={`Delete ${goal.name}?`} confirm="Delete Goal" onClose={() => setConfirming(false)}
+        message="Deletes the Goal and all its Progress. Widgets showing it become Empty Widgets."
+        onConfirm={async () => { await api('DELETE', `/goals/${goal.id}`); done() }} />
+    )
+  }
+  return (
+    <Sheet title={goal ? 'Edit Goal' : 'New Goal'} onClose={onClose}>
+      <form onSubmit={(e) => {
+        e.preventDefault()
+        const body = goalFromForm(e.currentTarget)
+        action.run(async () => {
+          await (goal ? api('PATCH', `/goals/${goal.id}`, body) : api('POST', '/goals', body))
+          done()
+        })
+      }}>
+        <FormError error={action.error} fields={['name', 'target']} onRetry={action.retry} />
+        <GoalFields goal={goal} error={action.error} />
+        <Actions busy={action.busy} onCancel={onClose} />
+        {goal && <button type="button" className="danger" onClick={() => setConfirming(true)}>Delete Goal</button>}
+      </form>
+    </Sheet>
+  )
+}
+
+/** Pick a Goal from the list, or create a new one and pick it. */
+export function GoalPicker({ title, onClose, onPick }: { title: string; onClose: () => void; onPick: (goal: Goal) => Promise<void> }) {
+  const [goals, setGoals] = useState<Goal[] | null>(null)
+  const [creating, setCreating] = useState(false)
+  const action = useAction()
+
+  useEffect(() => {
+    action.run(async () => setGoals((await api<Goal[]>('GET', '/goals')).sort((a, b) => b.id - a.id)))
+  }, [])
+
+  const pick = (goal: Goal) => action.run(async () => { await onPick(goal); onClose() })
+
+  return (
+    <Sheet title={title} onClose={onClose}>
+      {creating ? (
+        <form onSubmit={(e) => {
+          e.preventDefault()
+          const body = goalFromForm(e.currentTarget)
+          let created: Goal | undefined
+          action.run(async () => {
+            created = await api<Goal>('POST', '/goals', body)
+            setGoals((g) => [created!, ...(g ?? [])])
+            setCreating(false)
+          }).then(() => created && pick(created)) // separate step, so Retry after a failed pick won't create the Goal again
+        }}>
+          <FormError error={action.error} fields={['name', 'target']} onRetry={action.retry} />
+          <GoalFields error={action.error} />
+          <Actions busy={action.busy} onCancel={() => setCreating(false)} />
+        </form>
+      ) : (
+        <>
+          <FormError error={action.error} fields={[]} onRetry={action.retry} />
+          <ul className="list">
+            {goals?.map((g) => (
+              <li key={g.id}>
+                <button className="row" disabled={action.busy} onClick={() => pick(g)}>
+                  <span>{g.name}</span><span className="muted num">{g.target}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {goals?.length === 0 && <p className="muted">No Goals yet</p>}
+          <div className="actions">
+            <button className="secondary" onClick={onClose}>Cancel</button>
+            <button className="primary" onClick={() => setCreating(true)}>New Goal</button>
+          </div>
+        </>
+      )}
+    </Sheet>
+  )
+}
+
+/** One-input sheet for creating or renaming a Workspace. */
+export function NameSheet({ title, name = '', onClose, onSave }: {
+  title: string
+  name?: string
+  onClose: () => void
+  onSave: (name: string) => Promise<void>
+}) {
+  const action = useAction()
+  return (
+    <Sheet title={title} onClose={onClose}>
+      <NameForm name={name} action={action} onCancel={onClose} onSave={async (n) => { await onSave(n); onClose() }} />
+    </Sheet>
+  )
+}
+
+/** Workspace name form; also used inline for "Create your first Workspace". */
+export function NameForm({ name = '', label = 'Save', action, onCancel, onSave }: {
+  name?: string
+  label?: string
+  action: ReturnType<typeof useAction>
+  onCancel?: () => void
+  onSave: (name: string) => Promise<void>
+}) {
+  const [value, setValue] = useState(name)
+  return (
+    <form onSubmit={submit(() => action.run(() => onSave(value)))}>
+      <FormError error={action.error} fields={['name']} onRetry={action.retry} />
+      <Field label="Name" name="name" required maxLength={20} value={value} onChange={(e) => setValue(e.target.value)}
+        error={action.error} autoFocus />
+      {onCancel ? <Actions busy={action.busy} onCancel={onCancel} label={label} />
+        : <button type="submit" className="primary" disabled={action.busy}>{action.busy ? 'Saving...' : label}</button>}
+    </form>
+  )
+}
+
+export function ConfirmSheet({ title, message, confirm, onClose, onConfirm }: {
+  title: string
+  message: string
+  confirm: string
+  onClose: () => void
+  onConfirm: () => Promise<void>
+}) {
+  const action = useAction()
+  return (
+    <Sheet title={title} onClose={onClose}>
+      <FormError error={action.error} fields={[]} onRetry={action.retry} />
+      <p>{message}</p>
+      <div className="actions">
+        <button className="secondary" onClick={onClose}>Cancel</button>
+        <button className="danger" disabled={action.busy} onClick={() => action.run(onConfirm)}>
+          {action.busy ? 'Saving...' : confirm}
+        </button>
+      </div>
+    </Sheet>
+  )
+}

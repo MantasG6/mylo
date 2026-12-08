@@ -19,3 +19,14 @@ After changing the API, regenerate the snapshot and review its diff:
 ```
 
 Domain terms used across the code and docs are defined in [CONTEXT.md](CONTEXT.md).
+
+## Frontend
+A mobile-first web UI (Vite + React + TypeScript, plain CSS) lives in [`frontend/`](frontend); the design is in [docs/ui-spec.md](docs/ui-spec.md).
+It needs the backend running on `http://localhost:8080` - the Vite dev server proxies `/api` to it.
+
+```bash
+cd frontend
+npm install
+npm run dev     # http://localhost:5173
+npm run build   # type check + production build into frontend/dist
+```

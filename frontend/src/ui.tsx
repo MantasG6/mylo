@@ -1,0 +1,107 @@
+// The few shared UI pieces from the spec: Sheet, Menu, Field, Banner, and request/error handling.
+import { useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react'
+import { ApiError } from './api'
+
+/** Bottom sheet on mobile, centred dialog on desktop. Native <dialog> gives Esc and focus handling;
+ * a click on the dialog itself (outside .sheet-body) is a backdrop click. */
+export function Sheet({ title, onClose, children }: { title: ReactNode; onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => ref.current?.showModal(), [])
+  return (
+    <dialog
+      ref={ref}
+      className="sheet"
+      onCancel={(e) => { e.preventDefault(); onClose() }}
+      onClick={(e) => e.target === ref.current && onClose()}
+    >
+      <div className="sheet-body">
+        <h2>{title}</h2>
+        {children}
+      </div>
+    </dialog>
+  )
+}
+
+/** Kebab button with a small popover list. Items are [label, action, danger?]. */
+export function Menu({ label, items }: { label: string; items: [string, () => void, boolean?][] }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="menu">
+      <button className="icon" aria-label={label} aria-expanded={open} onClick={() => setOpen(!open)}>⋮</button>
+      {open && (
+        <>
+          <div className="menu-backdrop" onClick={() => setOpen(false)} />
+          <ul role="menu">
+            {items.map(([text, action, danger]) => (
+              <li key={text}>
+                <button role="menuitem" className={danger ? 'danger' : ''} onClick={() => { setOpen(false); action() }}>
+                  {text}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  )
+}
+
+export function Banner({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="banner" role="alert">
+      Can't reach Mylo
+      <button className="secondary" onClick={onRetry}>Retry</button>
+    </div>
+  )
+}
+
+export function Field({ label, error, ...input }: { label: string; error?: ApiError | null } & InputHTMLAttributes<HTMLInputElement>) {
+  const messages = input.name ? error?.errors?.[input.name] : undefined
+  return (
+    <label className="field">
+      <span>{label}</span>
+      <input {...input} aria-invalid={!!messages} />
+      {messages?.map((m) => <small key={m}>{m}</small>)}
+    </label>
+  )
+}
+
+/** Runs one request at a time; keeps the last error and lets the user retry it. */
+export function useAction() {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<ApiError | null>(null)
+  const last = useRef<() => Promise<void>>(async () => {})
+  async function run(fn: () => Promise<void>) {
+    last.current = fn
+    setBusy(true)
+    setError(null)
+    try {
+      await fn()
+    } catch (e) {
+      setError(e instanceof ApiError ? e : new ApiError(0))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return { busy, error, run, retry: () => run(last.current) }
+}
+
+/** Error shown above a form. Field errors (400 `errors` for one of `fields`) are shown by <Field> instead. */
+export function FormError({ error, fields, onRetry }: { error: ApiError | null; fields: string[]; onRetry: () => void }) {
+  if (!error) return null
+  if (error.status === 0 || error.status >= 500) return <Banner onRetry={onRetry} />
+  if (error.status === 409) return <p className="error">That Position is taken - refresh and try again</p>
+  const other = Object.entries(error.errors ?? {}).filter(([field]) => !fields.includes(field)).flatMap(([, m]) => m)
+  if (error.errors && Object.keys(error.errors).length > 0 && other.length === 0) return null
+  return <p className="error">{other.length ? other.join(' ') : error.detail}</p>
+}
+
+/** Save / Cancel row. */
+export function Actions({ busy, onCancel, label = 'Save' }: { busy: boolean; onCancel: () => void; label?: string }) {
+  return (
+    <div className="actions">
+      <button type="button" className="secondary" onClick={onCancel}>Cancel</button>
+      <button type="submit" className="primary" disabled={busy}>{busy ? 'Saving...' : label}</button>
+    </div>
+  )
+}

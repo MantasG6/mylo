@@ -1,0 +1,116 @@
+import { useEffect, useState } from 'react'
+import { api, today, type Goal, type Progress, type Widget, type Workspace } from './api'
+import { ConfirmSheet, GoalPicker, LogSheet, NameSheet } from './sheets'
+import { FormError, Menu, useAction } from './ui'
+
+type SheetState =
+  | { kind: 'log'; goal: Goal }
+  | { kind: 'pick'; widget?: Widget } // no widget = Add Widget
+  | { kind: 'rename' }
+  | { kind: 'delete' }
+
+export function WorkspaceScreen({ workspace, onChanged, onSwitch, onDeleted }: {
+  workspace: Workspace
+  onChanged: () => Promise<void> // re-fetches the Workspaces
+  onSwitch: () => void
+  onDeleted: () => void
+}) {
+  const [sheet, setSheet] = useState<SheetState | null>(null)
+  const [progress, setProgress] = useState<Record<number, number>>({}) // today's amount by Goal id
+  const page = useAction() // progress loading and Widget removal; errors show above the grid
+  const widgets = [...workspace.widgets].sort((a, b) => a.position - b.position)
+  const goalIds = [...new Set(widgets.flatMap((w) => (w.content ? [w.content.id] : [])))]
+  const close = () => setSheet(null)
+
+  const fetchMissingProgress = () => {
+    const missing = goalIds.filter((id) => !(id in progress))
+    if (missing.length) page.run(async () => {
+      const results = await Promise.all(missing.map((id) => api<Progress>('GET', `/goals/${id}/progress/${today()}`)))
+      setProgress((p) => ({ ...p, ...Object.fromEntries(missing.map((id, i) => [id, results[i].amount])) }))
+    })
+  }
+  useEffect(fetchMissingProgress, [goalIds.join()])
+
+  async function pickGoal(goal: Goal, widget?: Widget) {
+    if (widget) {
+      await api('PATCH', `/widgets/${widget.id}`, { contentId: goal.id })
+    } else {
+      const position = Math.max(0, ...widgets.map((w) => w.position)) + 1
+      await api('POST', '/widgets', { type: 'GOAL', workspaceId: workspace.id, contentId: goal.id, position })
+    }
+    await onChanged()
+  }
+
+  return (
+    <>
+      <header className="header">
+        <h1>
+          <button className="switch" onClick={onSwitch}>{workspace.name} <span aria-hidden>▾</span></button>
+          <span className="plain">{workspace.name}</span>
+        </h1>
+        <Menu label="Workspace menu" items={[
+          ['Rename', () => setSheet({ kind: 'rename' })],
+          ['Delete Workspace', () => setSheet({ kind: 'delete' }), true],
+        ]} />
+      </header>
+      <FormError error={page.error} fields={[]} onRetry={page.retry} />
+
+      <div className="grid">
+        {widgets.map((w) => {
+          const goal = w.content
+          const menu = (
+            <Menu label="Widget menu" items={[
+              ['Change Goal', () => setSheet({ kind: 'pick', widget: w })],
+              ['Remove from Workspace', () => page.run(async () => { await api('DELETE', `/widgets/${w.id}`); await onChanged() }), true],
+            ]} />
+          )
+          if (!goal) {
+            return (
+              <div key={w.id} className="tile dashed">
+                {menu}
+                <p>Goal was deleted</p>
+                <button className="secondary" onClick={() => setSheet({ kind: 'pick', widget: w })}>Choose Goal</button>
+              </div>
+            )
+          }
+          const amount = progress[goal.id] // undefined while loading
+          const done = amount !== undefined && amount >= goal.target
+          const pct = amount === undefined ? 0 : goal.target > 0 ? Math.min(100, (amount / goal.target) * 100) : 100
+          return (
+            <div key={w.id} className="tile">
+              {menu}
+              <h3>{goal.name}</h3>
+              <p className="num muted">Today: {amount ?? '–'} / {goal.target}</p>
+              <div className="bar">
+                <div className={done ? 'full' : ''} style={{ width: `${pct}%` }} />
+              </div>
+              <button className="primary" onClick={() => setSheet({ kind: 'log', goal })}>Log</button>
+            </div>
+          )
+        })}
+        <button className="tile dashed add" onClick={() => setSheet({ kind: 'pick' })}>
+          <strong>+ Add Widget</strong>
+          {widgets.length === 0 && <span>Add a Goal to keep yourself accountable</span>}
+        </button>
+      </div>
+
+      {sheet?.kind === 'log' && (
+        <LogSheet goal={sheet.goal} onClose={close}
+          onSaved={(id, date, amount) => date === today() && setProgress((p) => ({ ...p, [id]: amount }))} />
+      )}
+      {sheet?.kind === 'pick' && (
+        <GoalPicker title={sheet.widget ? 'Choose Goal' : 'Add Widget'} onClose={close}
+          onPick={(goal) => pickGoal(goal, sheet.widget)} />
+      )}
+      {sheet?.kind === 'rename' && (
+        <NameSheet title="Rename Workspace" name={workspace.name} onClose={close}
+          onSave={async (name) => { await api('PATCH', `/workspaces/${workspace.id}`, { name }); await onChanged() }} />
+      )}
+      {sheet?.kind === 'delete' && (
+        <ConfirmSheet title={`Delete ${workspace.name}?`} message="Widgets are removed; Goals are kept."
+          confirm="Delete Workspace" onClose={close}
+          onConfirm={async () => { await api('DELETE', `/workspaces/${workspace.id}`); close(); onDeleted() }} />
+      )}
+    </>
+  )
+}
