@@ -117,8 +117,10 @@ export function GoalPicker({ title, onClose, onPick }: { title: string; onClose:
           e.preventDefault()
           const body = goalFromForm(e.currentTarget)
           action.run(async () => {
-            created.current ??= await api<Goal>('POST', '/goals', body)
-            await onPick(created.current)
+            const goal = created.current ?? await api<Goal>('POST', '/goals', body)
+            if (!created.current) setGoals((g) => [goal, ...(g ?? [])]) // listed right away, even if the pick fails
+            created.current = goal
+            await onPick(goal)
             onClose()
           })
         }}>
