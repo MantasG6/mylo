@@ -12,14 +12,5 @@ jobs:
           distribution: temurin
           java-version: 25
           cache: maven
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - name: Frontend build
-        working-directory: frontend
-        run: npm ci && npm run build
-      # *IT classes (Testcontainers) are not picked up by Surefire's default includes
-      - name: Backend tests
-        run: ./mvnw -B test -Dtest='*Test,*IT'
+      # package also builds the UI (frontend-maven-plugin); *IT classes need an explicit -Dtest
+      - run: ./mvnw -B package -Dtest='*Test,*IT'
