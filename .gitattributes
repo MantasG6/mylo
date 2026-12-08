@@ -1,2 +1,4 @@
 /mvnw text eol=lf
 *.cmd text eol=crlf
+# compared byte-for-byte by OpenApiSnapshotTest
+docs/openapi.yaml text eol=lf

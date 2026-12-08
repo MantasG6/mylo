@@ -1,0 +1,746 @@
+openapi: 3.1.0
+info:
+  description: |-
+    Mylo helps you to achieve anything you want by creating a customizable accountability environment to track your goals.
+
+    Errors follow [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457). Validation errors add an `errors` map from the invalid field (or path variable) to its messages.
+  title: Mylo API
+  version: v1
+externalDocs:
+  description: GitHub repository
+  url: https://github.com/MantasG6/mylo
+servers:
+- description: Generated server url
+  url: http://localhost
+tags:
+- description: "Goals the user wants to achieve, each measured against a Target."
+  name: Goals
+- description: Named boards the user arranges with Widgets.
+  name: Workspaces
+- description: "Tiles placed at a Position in a Workspace, each showing its Widget\
+    \ Content."
+  name: Widgets
+- description: "Amounts logged towards a Goal, one per Effective Date."
+  name: Progress
+paths:
+  /api/goals:
+    get:
+      description: List all Goals.
+      operationId: listGoals
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GoalResponse"
+          description: All Goals.
+      summary: List all Goals.
+      tags:
+      - Goals
+    post:
+      description: Create a new Goal.
+      operationId: createGoal
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoalRequest"
+        description: Details of the Goal to be created.
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoalResponse"
+          description: The created Goal.
+          headers:
+            Location:
+              description: URL of the new Goal
+              schema:
+                type: string
+                format: uri
+              style: simple
+        "400":
+          $ref: "#/components/responses/BadRequest"
+      summary: Create a new Goal.
+      tags:
+      - Goals
+  /api/goals/{goalId}/progress/{effectiveDate}:
+    get:
+      description: |-
+        Get the Progress of a Goal on one Effective Date.
+        Returns an amount of 0 when nothing is logged for that day, and currently also when the Goal
+        does not exist (see https://github.com/MantasG6/mylo/issues/3).
+      operationId: getProgress
+      parameters:
+      - description: ID of the Goal the Progress is logged for.
+        in: path
+        name: goalId
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - description: "The day to get the Progress for, as `YYYY-MM-DD`."
+        in: path
+        name: effectiveDate
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProgressResponse"
+          description: The Progress for that day.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+      summary: Get the Progress of a Goal on one Effective Date.
+      tags:
+      - Progress
+    put:
+      description: |-
+        Log the Progress of a Goal on one Effective Date.
+        Replaces any amount logged for that day before; an amount of 0 removes it.
+      operationId: updateProgress
+      parameters:
+      - description: ID of the Goal to log Progress for.
+        in: path
+        name: goalId
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - description: "The day the Progress counts towards, as `YYYY-MM-DD`; cannot\
+          \ be in the future."
+        in: path
+        name: effectiveDate
+        required: true
+        schema:
+          type: string
+          format: date
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProgressRequest"
+        description: The amount to log.
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProgressResponse"
+          description: The Progress for that day.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      summary: Log the Progress of a Goal on one Effective Date.
+      tags:
+      - Progress
+  /api/goals/{id}:
+    delete:
+      description: |-
+        Delete a Goal, together with all its Progress.
+        Widgets showing the Goal stay in their Workspaces as Empty Widgets.
+        Deleting a Goal that does not exist also succeeds.
+      operationId: deleteGoal
+      parameters:
+      - description: ID of the Goal to delete.
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "204":
+          description: Nothing.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+      summary: "Delete a Goal, together with all its Progress."
+      tags:
+      - Goals
+    get:
+      description: Get a single Goal by ID.
+      operationId: getGoal
+      parameters:
+      - description: ID of the Goal to retrieve.
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoalResponse"
+          description: The Goal.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      summary: Get a single Goal by ID.
+      tags:
+      - Goals
+    patch:
+      description: |-
+        Update an existing Goal.
+        Only the fields present in the request are changed.
+      operationId: updateGoal
+      parameters:
+      - description: ID of the Goal to update.
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoalRequest"
+        description: Details to update.
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoalResponse"
+          description: The updated Goal.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      summary: Update an existing Goal.
+      tags:
+      - Goals
+  /api/widgets:
+    get:
+      description: "List all Widgets, across all Workspaces."
+      operationId: listWidgets
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WidgetResponse"
+          description: All Widgets.
+      summary: "List all Widgets, across all Workspaces."
+      tags:
+      - Widgets
+    post:
+      description: Create a Widget in a Workspace.
+      operationId: createWidget
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WidgetRequest"
+        description: Details of the Widget to create.
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WidgetResponse"
+          description: The created Widget.
+          headers:
+            Location:
+              description: URL of the new Widget
+              schema:
+                type: string
+                format: uri
+              style: simple
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+      summary: Create a Widget in a Workspace.
+      tags:
+      - Widgets
+  /api/widgets/{id}:
+    delete:
+      description: |-
+        Delete a Widget. Its Widget Content is not deleted.
+        Deleting a Widget that does not exist also succeeds.
+      operationId: deleteWidget
+      parameters:
+      - description: ID of the Widget to delete.
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "204":
+          description: Nothing.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+      summary: Delete a Widget.
+      tags:
+      - Widgets
+    get:
+      description: Get a single Widget by ID.
+      operationId: getWidget
+      parameters:
+      - description: ID of the Widget to retrieve.
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WidgetResponse"
+          description: The Widget.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      summary: Get a single Widget by ID.
+      tags:
+      - Widgets
+    patch:
+      description: |-
+        Update an existing Widget: move it, switch its Widget Content, or fill an Empty Widget.
+        Only the fields present in the request are changed.
+      operationId: updateWidget
+      parameters:
+      - description: ID of the Widget to update.
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WidgetRequest"
+        description: Details to update.
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WidgetResponse"
+          description: The updated Widget.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+      summary: "Update an existing Widget: move it, switch its Widget Content, or\
+        \ fill an Empty Widget."
+      tags:
+      - Widgets
+  /api/workspaces:
+    get:
+      description: "List all Workspaces, with their Widgets."
+      operationId: listWorkspaces
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WorkspaceResponse"
+          description: All Workspaces.
+      summary: "List all Workspaces, with their Widgets."
+      tags:
+      - Workspaces
+    post:
+      description: Create a Workspace.
+      operationId: createWorkspace
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkspaceRequest"
+        description: Details of the Workspace to create.
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkspaceResponse"
+          description: The created Workspace.
+          headers:
+            Location:
+              description: URL of the new Workspace
+              schema:
+                type: string
+                format: uri
+              style: simple
+        "400":
+          $ref: "#/components/responses/BadRequest"
+      summary: Create a Workspace.
+      tags:
+      - Workspaces
+  /api/workspaces/{id}:
+    delete:
+      description: |-
+        Delete a Workspace, together with its Widgets. Their Widget Content is not deleted.
+        Deleting a Workspace that does not exist also succeeds.
+      operationId: deleteWorkspace
+      parameters:
+      - description: ID of the Workspace to delete.
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "204":
+          description: Nothing.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+      summary: "Delete a Workspace, together with its Widgets."
+      tags:
+      - Workspaces
+    get:
+      description: "Get a single Workspace by ID, with its Widgets."
+      operationId: getWorkspace
+      parameters:
+      - description: ID of the Workspace to retrieve.
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkspaceResponse"
+          description: The Workspace.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      summary: "Get a single Workspace by ID, with its Widgets."
+      tags:
+      - Workspaces
+    patch:
+      description: Update an existing Workspace.
+      operationId: updateWorkspace
+      parameters:
+      - description: ID of the Workspace to update.
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkspaceRequest"
+        description: New details of the Workspace.
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkspaceResponse"
+          description: The updated Workspace.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      summary: Update an existing Workspace.
+      tags:
+      - Workspaces
+components:
+  responses:
+    BadRequest:
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ValidationProblemDetail"
+      description: "The request is invalid: malformed JSON, a path variable of the\
+        \ wrong type, or a value that failed validation."
+    Conflict:
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+      description: "The request conflicts with the current state, e.g. the Widget\
+        \ Position is already taken in that Workspace."
+    NotFound:
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+      description: A resource referenced by the path or the request body does not
+        exist.
+  schemas:
+    GoalRequest:
+      type: object
+      description: |-
+        Details of a Goal to create or update.
+        On update, omitted fields keep their current value.
+      properties:
+        name:
+          type: string
+          description: "Name of the Goal, 1-25 characters. Required on create."
+          maxLength: 25
+          minLength: 1
+        target:
+          type: number
+          description: "Target amount of the Goal: up to 9 integer and 3 decimal digits.\
+            \ Its unit and time span are whatever the user decides. Required on create."
+    GoalResponse:
+      type: object
+      description: "A Goal: something the user wants to achieve, measured against\
+        \ a Target."
+      properties:
+        createdAt:
+          type: string
+          format: date-time
+          description: When the Goal was created.
+        id:
+          type: integer
+          format: int64
+          description: ID of the Goal.
+        name:
+          type: string
+          description: Name of the Goal.
+        target:
+          type: number
+          description: Target amount of the Goal. Its unit and time span are whatever
+            the user decides.
+        updatedAt:
+          type: string
+          format: date-time
+          description: When the Goal was last changed.
+    GoalWidgetResponse:
+      type: object
+      description: "A Widget of type `GOAL`, showing a GoalResponse."
+      properties:
+        content:
+          anyOf:
+          - $ref: "#/components/schemas/GoalResponse"
+          - type: "null"
+          description: "The Widget Content; null for an Empty Widget, whose content\
+            \ was deleted."
+        createdAt:
+          type: string
+          format: date-time
+          description: When the Widget was created.
+        id:
+          type: integer
+          format: int64
+          description: ID of the Widget.
+        position:
+          type: integer
+          format: int32
+          description: "Position of the Widget in its Workspace, unique within that\
+            \ Workspace."
+        type:
+          type: string
+          description: "Type of the Widget, deciding what `content` is."
+          enum:
+          - GOAL
+        updatedAt:
+          type: string
+          format: date-time
+          description: When the Widget was last changed.
+        workspaceId:
+          type: integer
+          format: int64
+          description: ID of the Workspace the Widget belongs to.
+      required:
+      - type
+    ProblemDetail:
+      type: object
+      description: RFC 9457 Problem Details.
+      properties:
+        detail:
+          type: string
+          description: Explanation specific to this occurrence.
+          example: Goal with id 42 not found
+        instance:
+          type: string
+          format: uri
+          description: Path of the request that caused the problem.
+          example: /api/goals/42
+        status:
+          type: integer
+          format: int32
+          description: HTTP status code.
+          example: 404
+        title:
+          type: string
+          description: Short summary of the problem type.
+          example: Not Found
+        type:
+          type: string
+          format: uri
+          description: URI identifying the problem type; `about:blank` when not specified.
+    ProgressId:
+      type: object
+      description: A composite key for Progress ID.
+      properties:
+        effectiveDate:
+          type: string
+          format: date
+          description: The day the Progress counts towards.
+        goalId:
+          type: integer
+          format: int64
+          description: ID of the Goal the Progress is logged for.
+    ProgressRequest:
+      type: object
+      description: The amount of Progress to log.
+      properties:
+        amount:
+          type: number
+          description: "Amount logged for the Effective Date, replacing any amount\
+            \ logged before: up to 9 integer and 3 decimal digits. An amount of 0\
+            \ removes the Progress for that day."
+      required:
+      - amount
+    ProgressResponse:
+      type: object
+      description: |-
+        The Progress of a Goal on one Effective Date.
+        When nothing is logged for that day, only `amount` (0) is set and the other fields are null.
+      properties:
+        amount:
+          type: number
+          description: Amount logged for the Effective Date; 0 when nothing is logged.
+        createdAt:
+          type: string
+          format: date-time
+          description: When Progress was first logged for that day; null when nothing
+            is logged.
+        id:
+          $ref: "#/components/schemas/ProgressId"
+          description: Goal and Effective Date the Progress belongs to; null when
+            nothing is logged.
+        updatedAt:
+          type: string
+          format: date-time
+          description: When the amount was last changed; null when nothing is logged.
+    ValidationProblemDetail:
+      allOf:
+      - $ref: "#/components/schemas/ProblemDetail"
+      - type: object
+        properties:
+          errors:
+            type: object
+            additionalProperties:
+              type: array
+              items:
+                type: string
+            description: Invalid field or path variable name mapped to its messages.
+            example:
+              name:
+              - Goal name must be 1-25 characters
+      description: Problem Details with the validation errors per field.
+    WidgetRequest:
+      type: object
+      description: |-
+        Details of a Widget to create or update.
+        On update, omitted fields keep their current value.
+      properties:
+        contentId:
+          type: integer
+          format: int64
+          description: "ID of the Widget Content: the Goal's ID when `type` is `GOAL`.\
+            \ Required on create; on update, switches the Widget to other content."
+        position:
+          type: integer
+          format: int32
+          description: "Position of the Widget in its Workspace: a whole number above\
+            \ 0, not already taken in that Workspace. Required on create."
+          minimum: 1
+        type:
+          type: string
+          description: "Type of the Widget, deciding what its Widget Content is. Required\
+            \ on create; changing it on update is not supported yet."
+          enum:
+          - GOAL
+        workspaceId:
+          type: integer
+          format: int64
+          description: "ID of the Workspace the Widget belongs to. Required on create;\
+            \ on update, moves the Widget to another Workspace."
+    WidgetResponse:
+      description: "A Widget: one tile at a Position in a Workspace, showing its Widget\
+        \ Content."
+      discriminator:
+        mapping:
+          GOAL: "#/components/schemas/GoalWidgetResponse"
+        propertyName: type
+      oneOf:
+      - $ref: "#/components/schemas/GoalWidgetResponse"
+    WorkspaceRequest:
+      type: object
+      description: Details of a Workspace to create or update.
+      properties:
+        name:
+          type: string
+          description: "Name of the Workspace, 1-20 characters. Required on create\
+            \ and on update."
+          maxLength: 20
+          minLength: 1
+      required:
+      - name
+    WorkspaceResponse:
+      type: object
+      description: "A Workspace: a named board of Widgets the user arranges."
+      properties:
+        createdAt:
+          type: string
+          format: date-time
+          description: When the Workspace was created.
+        id:
+          type: integer
+          format: int64
+          description: ID of the Workspace.
+        name:
+          type: string
+          description: Name of the Workspace.
+        updatedAt:
+          type: string
+          format: date-time
+          description: When the Workspace was last changed.
+        widgets:
+          type: array
+          description: Widgets in the Workspace.
+          items:
+            $ref: "#/components/schemas/WidgetResponse"

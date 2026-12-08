@@ -7,8 +7,9 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Builder;
 
 /**
- * Progress Request DTO.
+ * The amount of Progress to log.
  *
+ * @param amount Amount logged for the Effective Date, replacing any amount logged before: up to 9 integer and 3 decimal digits. An amount of 0 removes the Progress for that day.
  */
 @Builder
 public record ProgressRequest(

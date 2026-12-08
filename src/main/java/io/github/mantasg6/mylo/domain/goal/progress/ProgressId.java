@@ -9,6 +9,8 @@ import jakarta.persistence.Embeddable;
 /**
  * A composite key for Progress ID.
  *
+ * @param goalId ID of the Goal the Progress is logged for.
+ * @param effectiveDate The day the Progress counts towards.
  */
 @Embeddable
 public record ProgressId(

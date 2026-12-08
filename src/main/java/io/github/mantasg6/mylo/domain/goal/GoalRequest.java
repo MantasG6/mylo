@@ -8,8 +8,11 @@ import jakarta.validation.constraints.Size;
 import lombok.Builder;
 
 /**
- * Goal Request DTO.
+ * Details of a Goal to create or update.
+ * On update, omitted fields keep their current value.
  *
+ * @param name Name of the Goal, 1-25 characters. Required on create.
+ * @param target Target amount of the Goal: up to 9 integer and 3 decimal digits. Its unit and time span are whatever the user decides. Required on create.
  */
 @Builder
 public record GoalRequest(
