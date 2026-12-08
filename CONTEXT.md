@@ -1,0 +1,37 @@
+# Mylo
+
+Mylo is an accountability environment: a user sets Goals, logs Progress against them day by day, and arranges what they want to see in Workspaces.
+
+## Language
+
+### Arrangement
+
+**Workspace**:
+A named board the user arranges to show the things they want to be held accountable for.
+_Avoid_: Board, dashboard, page
+
+**Widget**:
+A single tile at a Position in exactly one Workspace, showing at most one piece of Widget Content.
+_Avoid_: Card, tile, panel
+
+**Widget Content**:
+The domain object a Widget shows — currently always a Goal. The same Goal may be the Widget Content of several Widgets, even within one Workspace.
+_Avoid_: Data, payload
+
+**Empty Widget**:
+A Widget with no Widget Content, waiting for the user to fill or switch it. A legitimate state, not an error.
+_Avoid_: Broken widget, orphan widget
+
+**Position**:
+A Widget's slot in its Workspace: a whole number above zero, unique within that Workspace.
+_Avoid_: Order, index, slot
+
+### Tracking
+
+**Progress**:
+The amount logged towards one Goal on one Effective Date. A Goal has at most one Progress per Effective Date; logging again replaces the amount, and a day with nothing logged has an amount of zero.
+_Avoid_: Entry, log, record, progress row
+
+**Effective Date**:
+The calendar day a Progress amount counts towards — never a future day.
+_Avoid_: Date, day, timestamp
