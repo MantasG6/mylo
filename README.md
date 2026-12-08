@@ -19,3 +19,20 @@ After changing the API, regenerate the snapshot and review its diff:
 ```
 
 Domain terms used across the code and docs are defined in [CONTEXT.md](CONTEXT.md).
+
+## Frontend
+A mobile-first web UI (Vite + React + TypeScript, plain CSS) lives in [`frontend/`](frontend); the design is in [docs/ui-spec.md](docs/ui-spec.md).
+Screenshots are in [docs/screenshots](docs/screenshots).
+
+`./mvnw package` builds the UI into the jar (Node is downloaded by the frontend-maven-plugin), so
+`java -jar target/mylo-0.0.1-SNAPSHOT.jar` serves it at `http://localhost:8080`.
+`./mvnw test` does not build it. Add `-Dskip.npm -Dskip.installnodenpm` to `package` to skip the UI build.
+
+To work on the UI, run the backend on `:8080`, then start the dev server (it proxies `/api` to the backend):
+
+```bash
+cd frontend
+npm install
+npm run dev     # http://localhost:5173
+npm run build   # type check + build into target/classes/static
+```

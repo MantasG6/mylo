@@ -168,4 +168,28 @@ public class GoalWidgetIT extends BaseIT {
         assertThat(actual.getTitle()).isEqualTo(HttpStatus.NOT_FOUND.getReasonPhrase());
     }
 
+    @Test
+    void DELETE_goal_shouldReturnNoContentAndLeaveEmptyWidget_whenGoalHasProgressAndWidget() {
+        Goal doomed = new Goal();
+        doomed.setName("Doomed Goal");
+        doomed.setTarget(BigDecimal.ONE);
+        doomed = goalRepository.save(doomed);
+        restTestClient.put().uri("/api/goals/{id}/progress/{date}", doomed.getId(), "2024-01-01")
+                .body(java.util.Map.of("amount", 1))
+                .exchange()
+                .expectStatus().isOk();
+        Widget widget = widgetRepository.save(new Widget(workspace, 1, WidgetType.GOAL));
+        goalWidgetRepository.save(new GoalWidget(widget, doomed));
+
+        restTestClient.delete().uri("/api/goals/{id}", doomed.getId())
+                .exchange()
+                .expectStatus().isNoContent();
+
+        assertThat(goalRepository.findById(doomed.getId())).isEmpty();
+        restTestClient.get().uri("/api/widgets/{id}", widget.getId())
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody().jsonPath("$.content").isEmpty();
+    }
+
 }

@@ -1,0 +1,16 @@
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+      # package also builds the UI (frontend-maven-plugin); *IT classes need an explicit -Dtest
+      - run: ./mvnw -B package -Dtest='*Test,*IT'
