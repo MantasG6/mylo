@@ -11,25 +11,28 @@ type SheetState =
 
 export function WorkspaceScreen({ workspace, onChanged, onSwitch }: {
   workspace: Workspace
-  onChanged: () => Promise<void> // re-fetches the Workspaces
+  onChanged: () => Promise<void> // re-fetches the Workspaces; never throws (App shows refresh errors)
   onSwitch: () => void
 }) {
   const [sheet, setSheet] = useState<SheetState | null>(null)
-  const [progress, setProgress] = useState<Record<number, number>>({}) // today's amount by Goal id
+  const day = useToday()
+  const [progress, setProgress] = useState({ day, amounts: {} as Record<number, number> }) // amount by Goal id for `day`
+  const amounts = progress.day === day ? progress.amounts : {}
   const [pastLog, setPastLog] = useState<{ goalId: number; text: string } | null>(null) // feedback for ~3s
   const page = useAction() // progress loading and Widget removal; errors show above the grid
   const widgets = [...workspace.widgets].sort((a, b) => a.position - b.position)
   const goalIds = [...new Set(widgets.flatMap((w) => (w.content ? [w.content.id] : [])))]
   const close = () => setSheet(null)
 
-  const fetchMissingProgress = () => {
-    const missing = goalIds.filter((id) => !(id in progress))
+  useEffect(() => {
+    const missing = goalIds.filter((id) => !(id in amounts))
     if (missing.length) page.run(async () => {
-      const results = await Promise.all(missing.map((id) => api<Progress>('GET', `/goals/${id}/progress/${today()}`)))
-      setProgress((p) => ({ ...p, ...Object.fromEntries(missing.map((id, i) => [id, results[i].amount])) }))
+      const results = await Promise.all(missing.map((id) => api<Progress>('GET', `/goals/${id}/progress/${day}`)))
+      const loaded = Object.fromEntries(missing.map((id, i) => [id, results[i].amount]))
+      setProgress((p) => p.day > day ? p // a newer day started meanwhile
+        : { day, amounts: p.day === day ? { ...loaded, ...p.amounts } : loaded }) // amounts saved meanwhile are newer
     })
-  }
-  useEffect(fetchMissingProgress, [goalIds.join()])
+  }, [goalIds.join(), day])
   useEffect(() => {
     if (!pastLog) return
     const t = setTimeout(() => setPastLog(null), 3000)
@@ -78,7 +81,7 @@ export function WorkspaceScreen({ workspace, onChanged, onSwitch }: {
               </div>
             )
           }
-          const amount = progress[goal.id] // undefined while loading
+          const amount = amounts[goal.id] // undefined while loading
           const done = amount !== undefined && amount >= goal.target
           const pct = amount === undefined ? 0 : goal.target > 0 ? Math.min(100, (amount / goal.target) * 100) : 100
           return (
@@ -103,9 +106,9 @@ export function WorkspaceScreen({ workspace, onChanged, onSwitch }: {
       {sheet?.kind === 'log' && (
         <LogSheet goal={sheet.goal} onClose={close}
           onSaved={(goalId, date, amount) => {
-            if (date === today()) return setProgress((p) => ({ ...p, [goalId]: amount }))
-            const day = new Date(`${date}T00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
-            setPastLog({ goalId, text: `Logged ${amount} for ${day}` })
+            if (date === day) return setProgress((p) => ({ day, amounts: { ...(p.day === day ? p.amounts : {}), [goalId]: amount } }))
+            const label = new Date(`${date}T00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+            setPastLog({ goalId, text: `Logged ${amount} for ${label}` })
           }} />
       )}
       {sheet?.kind === 'pick' && (
@@ -123,4 +126,16 @@ export function WorkspaceScreen({ workspace, onChanged, onSwitch }: {
       )}
     </>
   )
+}
+
+/** Today's date, re-checked every minute and when the tab becomes visible, so tiles roll over at midnight. */
+function useToday() {
+  const [day, setDay] = useState(today)
+  useEffect(() => {
+    const check = () => setDay(today())
+    const timer = setInterval(check, 60_000)
+    addEventListener('visibilitychange', check)
+    return () => { clearInterval(timer); removeEventListener('visibilitychange', check) }
+  }, [])
+  return day
 }

@@ -30,7 +30,9 @@ export function App() {
   const load = useAction()
 
   const fetchWorkspaces = async () => setWorkspaces((await api<Workspace[]>('GET', '/workspaces')).sort((a, b) => a.id - b.id))
-  useEffect(() => { load.run(fetchWorkspaces) }, [])
+  // Never throws: a failed refresh shows the banner below, whose Retry repeats only this GET, not the write before it.
+  const refresh = () => load.run(fetchWorkspaces)
+  useEffect(() => { refresh() }, [])
 
   const onGoals = hash === '#/goals'
   const routeId = Number(hash.match(/^#\/w\/(\d+)$/)?.[1])
@@ -40,12 +42,12 @@ export function App() {
 
   // Anything that isn't Goals or an existing Workspace goes to the first Workspace.
   useEffect(() => {
-    if (workspaces?.length && !onGoals && !current) location.replace(`#/w/${workspaces[0].id}`)
-  }, [workspaces, onGoals, current])
+    if (workspaces?.length && !load.busy && !load.error && !onGoals && !current) location.replace(`#/w/${workspaces[0].id}`)
+  }, [workspaces, load.busy, load.error, onGoals, current])
 
   async function createWorkspace(name: string) {
     const created = await api<Workspace>('POST', '/workspaces', { name })
-    await fetchWorkspaces()
+    await refresh()
     location.hash = `#/w/${created.id}`
   }
 
@@ -53,9 +55,9 @@ export function App() {
 
   let screen
   if (onGoals) {
-    screen = <GoalsScreen onChanged={() => fetchWorkspaces().catch(() => {})} />
-  } else if (load.error && !workspaces) {
-    screen = <Banner onRetry={load.retry} />
+    screen = <GoalsScreen onChanged={refresh} />
+  } else if (load.error) {
+    screen = null // the banner is shown instead of possibly stale tiles
   } else if (!workspaces) {
     screen = <div className="grid">{[1, 2, 3].map((i) => <div key={i} className="tile placeholder" />)}</div>
   } else if (workspaces.length === 0) {
@@ -67,7 +69,7 @@ export function App() {
       </div>
     )
   } else if (current) {
-    screen = <WorkspaceScreen key={current.id} workspace={current} onChanged={fetchWorkspaces}
+    screen = <WorkspaceScreen key={current.id} workspace={current} onChanged={refresh}
       onSwitch={() => setSheet('switch')} />
   }
 
@@ -85,7 +87,10 @@ export function App() {
         <a href="#/goals" className={onGoals ? 'active' : ''}>Goals</a>
       </nav>
 
-      <main>{screen}</main>
+      <main>
+        {load.error && <Banner onRetry={load.retry} />}
+        {screen}
+      </main>
 
       <nav className="bottom-nav">
         <a href={workspaceHref} className={onGoals ? '' : 'active'}><GridIcon />Workspace</a>
