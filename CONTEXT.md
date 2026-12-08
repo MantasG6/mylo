@@ -28,6 +28,14 @@ _Avoid_: Order, index, slot
 
 ### Tracking
 
+**Goal**:
+Something the user wants to achieve, named by them and measured against a Target.
+_Avoid_: Objective, habit, task
+
+**Target**:
+The amount a Goal aims for. Its unit and time span are whatever the user decides — money, hours, a weekly count, a lifetime total; Mylo does not interpret it.
+_Avoid_: Annual target, quota, limit
+
 **Progress**:
 The amount logged towards one Goal on one Effective Date. A Goal has at most one Progress per Effective Date; logging again replaces the amount, and a day with nothing logged has an amount of zero.
 _Avoid_: Entry, log, record, progress row
