@@ -21,7 +21,7 @@ export function LogSheet({ goal, onClose, onSaved }: {
     if (date) load.run(async () => {
       try {
         const p = await api<Progress>('GET', `/goals/${goal.id}/progress/${date}`)
-        if (!stale) setAmount(String(p.amount))
+        if (!stale) setAmount(p.id ? String(p.amount) : '')
       } catch (e) {
         if (!stale) setAmount('')
         throw e
@@ -41,7 +41,7 @@ export function LogSheet({ goal, onClose, onSaved }: {
         <FormError error={save.error} fields={['amount', 'effectiveDate']} onRetry={save.retry} />
         <Field label="Effective Date" name="effectiveDate" type="date" required max={today()}
           value={date} onChange={(e) => setDate(e.target.value)} error={save.error} />
-        <Field label="Amount" name="amount" type="number" step="0.001" required disabled={load.busy}
+        <Field label="Amount" name="amount" type="number" step="0.001" required data-autofocus
           value={amount} onChange={(e) => setAmount(e.target.value)} error={save.error} />
         <p className="hint">Replaces the amount for this day. 0 clears it.</p>
         <Actions busy={save.busy} disabled={load.busy} onCancel={onClose} />
@@ -54,7 +54,7 @@ export function LogSheet({ goal, onClose, onSaved }: {
 function GoalFields({ goal, error }: { goal?: Goal; error: ReturnType<typeof useAction>['error'] }) {
   return (
     <>
-      <Field label="Name" name="name" required maxLength={25} defaultValue={goal?.name} error={error} autoFocus />
+      <Field label="Name" name="name" required maxLength={25} defaultValue={goal?.name} error={error} data-autofocus />
       <Field label="Target" name="target" type="number" step="0.001" required defaultValue={goal?.target} error={error} />
     </>
   )
@@ -178,7 +178,7 @@ export function NameForm({ name = '', label = 'Save', onCancel, onSave }: {
     <form onSubmit={submit(() => action.run(() => onSave(value)))}>
       <FormError error={action.error} fields={['name']} onRetry={action.retry} />
       <Field label="Name" name="name" required maxLength={20} value={value} onChange={(e) => setValue(e.target.value)}
-        error={action.error} autoFocus />
+        error={action.error} placeholder="Daily" data-autofocus />
       {onCancel ? <Actions busy={action.busy} onCancel={onCancel} label={label} />
         : <button type="submit" className="primary" disabled={action.busy}>{action.busy ? 'Saving...' : label}</button>}
     </form>

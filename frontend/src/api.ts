@@ -3,7 +3,7 @@
 export type Goal = { id: number; name: string; target: number }
 export type Widget = { id: number; type: 'GOAL'; workspaceId: number; position: number; content: Goal | null }
 export type Workspace = { id: number; name: string; widgets: Widget[] }
-export type Progress = { amount: number }
+export type Progress = { amount: number; id: object | null } // id is null when nothing is logged
 
 /** status 0 = network error. `errors` maps field names to messages (400 only). */
 export class ApiError extends Error {

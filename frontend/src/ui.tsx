@@ -3,10 +3,14 @@ import { useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode }
 import { ApiError } from './api'
 
 /** Bottom sheet on mobile, centred dialog on desktop. Native <dialog> gives Esc and focus handling;
- * a click on the dialog itself (outside .sheet-body) is a backdrop click. */
+ * a click on the dialog itself (outside .sheet-body) is a backdrop click. Focuses the [data-autofocus] input if any
+ * (showModal would otherwise focus the first input, and React's autoFocus runs before showModal). */
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => ref.current?.showModal(), [])
+  useEffect(() => {
+    ref.current?.showModal()
+    ref.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus()
+  }, [])
   return (
     <dialog
       ref={ref}

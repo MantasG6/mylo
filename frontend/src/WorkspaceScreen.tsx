@@ -16,6 +16,7 @@ export function WorkspaceScreen({ workspace, onChanged, onSwitch }: {
 }) {
   const [sheet, setSheet] = useState<SheetState | null>(null)
   const [progress, setProgress] = useState<Record<number, number>>({}) // today's amount by Goal id
+  const [pastLog, setPastLog] = useState<{ goalId: number; text: string } | null>(null) // feedback for ~3s
   const page = useAction() // progress loading and Widget removal; errors show above the grid
   const widgets = [...workspace.widgets].sort((a, b) => a.position - b.position)
   const goalIds = [...new Set(widgets.flatMap((w) => (w.content ? [w.content.id] : [])))]
@@ -79,10 +80,11 @@ export function WorkspaceScreen({ workspace, onChanged, onSwitch }: {
             <div key={w.id} className="tile">
               {menu}
               <h3>{goal.name}</h3>
-              <p className="num muted">Today: {amount ?? '–'} / {goal.target}</p>
+              <p className="num muted">Today: <strong className="amount">{amount ?? '–'}</strong> / {goal.target}</p>
               <div className="bar">
                 <div className={done ? 'full' : ''} style={{ width: `${pct}%` }} />
               </div>
+              {pastLog?.goalId === goal.id && <p className="hint" role="status">{pastLog.text}</p>}
               <button className="primary" onClick={() => setSheet({ kind: 'log', goal })}>Log</button>
             </div>
           )
@@ -95,7 +97,12 @@ export function WorkspaceScreen({ workspace, onChanged, onSwitch }: {
 
       {sheet?.kind === 'log' && (
         <LogSheet goal={sheet.goal} onClose={close}
-          onSaved={(id, date, amount) => date === today() && setProgress((p) => ({ ...p, [id]: amount }))} />
+          onSaved={(goalId, date, amount) => {
+            if (date === today()) return setProgress((p) => ({ ...p, [goalId]: amount }))
+            const day = new Date(`${date}T00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+            setPastLog({ goalId, text: `Logged ${amount} for ${day}` })
+            setTimeout(() => setPastLog(null), 3000)
+          }} />
       )}
       {sheet?.kind === 'pick' && (
         <GoalPicker title={sheet.widget ? 'Choose Goal' : 'Add Widget'} onClose={close}

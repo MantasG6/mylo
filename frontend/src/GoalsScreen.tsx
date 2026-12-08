@@ -13,7 +13,7 @@ export function GoalsScreen({ onChanged }: { onChanged: () => void }) {
   const newGoal = <button className="primary" onClick={() => setSheet({ kind: 'edit' })}>+ New Goal</button>
 
   return (
-    <>
+    <div className="narrow">
       <header className="header">
         <h1>Goals</h1>
         {goals?.length !== 0 && newGoal}
@@ -25,7 +25,7 @@ export function GoalsScreen({ onChanged }: { onChanged: () => void }) {
         {goals?.map((g) => (
           <li key={g.id} className="goal-row">
             <button className="row" onClick={() => setSheet({ kind: 'edit', goal: g })}>
-              <span>{g.name}</span><span className="muted num">Target {g.target}</span>
+              <span>{g.name}</span><span className="muted num">Target {g.target}</span><span className="muted" aria-hidden>›</span>
             </button>
             <button className="secondary" onClick={() => setSheet({ kind: 'log', goal: g })}>Log</button>
           </li>
@@ -34,6 +34,6 @@ export function GoalsScreen({ onChanged }: { onChanged: () => void }) {
 
       {sheet?.kind === 'edit' && <GoalSheet goal={sheet.goal} onClose={close} onChanged={() => { reload(); onChanged() }} />}
       {sheet?.kind === 'log' && <LogSheet goal={sheet.goal} onClose={close} />}
-    </>
+    </div>
   )
 }

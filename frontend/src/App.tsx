@@ -62,6 +62,7 @@ export function App() {
     screen = (
       <div className="empty">
         <h1>Create your first Workspace</h1>
+        <p className="muted">A Workspace is a board of the Goals you want to keep an eye on.</p>
         <NameForm label="Create Workspace" onSave={createWorkspace} />
       </div>
     )
