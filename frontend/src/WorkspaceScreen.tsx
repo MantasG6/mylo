@@ -83,7 +83,8 @@ export function WorkspaceScreen({ workspace, onChanged, onSwitch }: {
           }
           const amount = amounts[goal.id] // undefined while loading
           const done = amount !== undefined && amount >= goal.target
-          const pct = amount === undefined ? 0 : goal.target > 0 ? Math.min(100, (amount / goal.target) * 100) : 100
+          const pct = amount === undefined || amount < 0 ? 0 : // older Progress can be negative
+            goal.target > 0 ? Math.min(100, (amount / goal.target) * 100) : 100
           return (
             <div key={w.id} className="tile">
               {menu}

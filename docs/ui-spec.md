@@ -30,7 +30,7 @@ Switching Workspace: on mobile, tapping the Workspace name in the header opens a
 Shown:
 - Header: Workspace name (switcher on mobile), overflow menu: Rename, Delete Workspace.
 - Widgets as a grid of tiles, sorted by Position ascending.
-- **Goal Widget tile**: Goal name, "Today: {amount} / {Target}", progress bar (today's amount / Target, capped at 100%), a `Log` button.
+- **Goal Widget tile**: Goal name, "Today: {amount} / {Target}", progress bar (today's amount / Target, capped at 100%; empty for an older negative amount), a `Log` button.
 - **Empty Widget tile**: muted dashed tile, text "Goal was deleted", button `Choose Goal`.
 - Last tile: dashed `+ Add Widget` tile.
 
