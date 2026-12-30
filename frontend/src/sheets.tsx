@@ -8,14 +8,16 @@ import { formatNumber, readAmount, tidyAmount, UNITS } from './units'
 const submit = (fn: () => void) => (e: FormEvent) => { e.preventDefault(); fn() }
 
 /** Input for an amount in a Unit. A text input, because a number input can't show grouping or the local separators. */
-function AmountField({ label, unit, value, onChange, ...field }: {
+function AmountField({ label, unit, value, saved, onChange, ...field }: {
   label: string
   unit: TargetUnit
   value: string
+  saved?: number // the stored amount: valid even with more decimals than the Unit allows
   onChange: (text: string) => void
 } & Omit<ComponentProps<typeof Field>, 'label' | 'value' | 'onChange'>) {
   const ref = useRef<HTMLInputElement>(null)
-  const { problem } = readAmount(value, unit)
+  const read = readAmount(value, unit)
+  const problem = read.value === saved ? '' : read.problem
   useEffect(() => ref.current?.setCustomValidity(problem), [problem])
   return (
     <Field {...field} ref={ref} label={UNITS[unit].label ? `${label} (${UNITS[unit].label})` : label}
@@ -36,6 +38,7 @@ export function LogSheet({ goal, onClose, onSaved }: {
 }) {
   const [date, setDate] = useState(today())
   const [amount, setAmount] = useState('')
+  const [saved, setSaved] = useState<number>()
   const touched = useRef(false) // the user typed an Amount for this date: a late load must not overwrite it
   const load = useAction()
   const save = useAction()
@@ -45,6 +48,7 @@ export function LogSheet({ goal, onClose, onSaved }: {
     if (date) load.run(async () => {
       try {
         const p = await api<Progress>('GET', `/goals/${goal.id}/progress/${date}`)
+        if (!stale) setSaved(p.amount)
         if (!stale && !touched.current) setAmount(p.id ? formatNumber(p.amount, goal.targetUnit) : '')
       } catch (e) {
         if (!stale && !touched.current) setAmount('')
@@ -64,9 +68,9 @@ export function LogSheet({ goal, onClose, onSaved }: {
         <FormError error={load.error} fields={[]} onRetry={load.retry} />
         <FormError error={save.error} fields={['amount', 'effectiveDate']} onRetry={save.retry} />
         <Field label="Effective Date" name="effectiveDate" type="date" required max={today()}
-          value={date} onChange={(e) => { touched.current = false; setDate(e.target.value) }} error={save.error} />
+          value={date} onChange={(e) => { touched.current = false; setSaved(undefined); setDate(e.target.value) }} error={save.error} />
         <AmountField label="Amount" name="amount" unit={goal.targetUnit} data-autofocus
-          value={amount} onChange={(text) => { touched.current = true; setAmount(text) }} error={save.error} />
+          value={amount} saved={saved} onChange={(text) => { touched.current = true; setAmount(text) }} error={save.error} />
         <p className="hint">Replaces the amount for this day. 0 clears it.</p>
         <Actions busy={save.busy} disabled={load.busy} onCancel={onClose} />
       </form>
@@ -83,7 +87,7 @@ function GoalFields({ goal, error }: { goal?: Goal; error: ReturnType<typeof use
   return (
     <>
       <Field label="Name" name="name" required maxLength={25} defaultValue={goal?.name} error={error} autoFocus data-autofocus />
-      <AmountField label="Target" name="target" unit={unit} value={target} onChange={setTarget} error={error} />
+      <AmountField label="Target" name="target" unit={unit} value={target} saved={goal?.target} onChange={setTarget} error={error} />
       <SelectField label="Unit" name="targetUnit" value={unit} error={error}
         onChange={(e) => {
           const next = e.target.value as TargetUnit

@@ -102,6 +102,7 @@ UI elements (build only these):
   - A comma or a point works as the decimal separator. Thousands grouping is accepted the way the browser's language writes it: "1,234" is 1234 in English and 1.234 in Lithuanian. A space or an apostrophe also groups thousands in every language, but only before exactly three digits: "12 5" is refused.
   - Leaving the field rewrites a valid number the local way: "1234.5" becomes "1,234.50" for a currency.
   - Refused before sending: "Enter 0 or more", "Enter a number, like 1,234.50" (example in the browser's language), "Use at most 2 decimals" (currencies; 3 for every other Unit).
+  - A stored amount with more decimals than its Unit allows can be saved again unchanged.
 - **Widget tile**: `--surface`, 1px border, radius 12, padding 16, min-height 120. Empty Widget and `+ Add Widget`: dashed border, muted text, no fill.
 - **Progress bar**: height 8, track `--border`, fill `--primary` (`--success` when amount >= Target, including Target 0), radius 999, no animation needed.
 - **Sheet**: bottom sheet on mobile (full width, max 90vh), centred dialog max-width 440 on desktop. Also used for confirms.
