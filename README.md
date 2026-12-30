@@ -36,3 +36,6 @@ npm install
 npm run dev     # http://localhost:5173
 npm run build   # type check + build into target/classes/static
 ```
+
+## Agent team
+A team of Claude Code agents can plan, build and review an issue: run `claude --agent planner`. See [docs/agent-team.md](docs/agent-team.md).
