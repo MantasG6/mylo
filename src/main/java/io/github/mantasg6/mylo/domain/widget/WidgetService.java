@@ -2,6 +2,7 @@ package io.github.mantasg6.mylo.domain.widget;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -99,7 +100,7 @@ public class WidgetService {
      * @throws WidgetNotFoundException if Widget with provided id not found.
      * @throws WidgetTypeChangeException if type in the request differs from the current type.
      * @throws WorkspaceNotFoundException if Workspace with workspaceId in the request not found.
-     * @throws WidgetPositionException if position in the request is already taken.
+     * @throws WidgetPositionException if the Widget moves to a position already taken by another Widget.
      */
     @Transactional
     public WidgetResponse<?> updateWidget(Long id, WidgetRequest request) {
@@ -116,22 +117,25 @@ public class WidgetService {
         Workspace widgetWorkspace = workspaceRepository.findById(workspaceId)
                 .orElseThrow(() -> new WorkspaceNotFoundException(workspaceId));
 
-        // Update Workspace.
-        if (request.workspaceId() != null) {
-            Workspace newWorkspace = workspaceRepository.findById(request.workspaceId())
+        // Work out where the Widget ends up; omitted fields keep their current value.
+        Workspace targetWorkspace = widgetWorkspace;
+        if (request.workspaceId() != null && !request.workspaceId().equals(workspaceId)) {
+            targetWorkspace = workspaceRepository.findById(request.workspaceId())
                     .orElseThrow(() -> new WorkspaceNotFoundException(request.workspaceId()));
-            widgetWorkspace.transferWidget(widget, newWorkspace);
-            widgetWorkspace = newWorkspace;
+        }
+        Integer targetPosition = request.position() != null ? request.position() : widget.getPosition();
+        boolean changesWorkspace = targetWorkspace != widgetWorkspace;
+        boolean moves = changesWorkspace || !Objects.equals(targetPosition, widget.getPosition());
+
+        // Terminate before changing anything if another Widget has the position. A Widget that stays put is not checked.
+        if (moves && positionTaken(targetWorkspace, targetPosition)) {
+            throw new WidgetPositionException(targetWorkspace.getId(), targetPosition);
         }
 
-        // Update position.
-        if (request.position() != null) {
-            // Terminate if position already taken.
-            if (positionTaken(widgetWorkspace, request.position())) {
-                throw new WidgetPositionException(widgetWorkspace.getId(), request.position());
-            }
-            widget.setPosition(request.position());
+        if (changesWorkspace) {
+            widgetWorkspace.transferWidget(widget, targetWorkspace);
         }
+        widget.setPosition(targetPosition);
 
         // Persist updated Widget.
         Widget updated = widgetRepository.save(widget);
