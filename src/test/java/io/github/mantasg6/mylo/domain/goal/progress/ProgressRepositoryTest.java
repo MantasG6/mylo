@@ -82,43 +82,4 @@ public class ProgressRepositoryTest {
 
         assertThat(saved.getAmount()).isEqualTo(new BigDecimal("999999999.999"));
     }
-
-    @Test
-    void sumAmountBetween_shouldIncludeBothEndsOnly_whenOtherDaysLogged() {
-        log(LocalDate.of(2026, 12, 27), "100");
-        log(LocalDate.of(2026, 12, 28), "3");
-        log(LocalDate.of(2027, 1, 3), "4.5");
-        log(LocalDate.of(2027, 1, 4), "100");
-
-        assertThat(progressRepository.sumAmountBetween(
-                goal.getId(), LocalDate.of(2026, 12, 28), LocalDate.of(2027, 1, 3))).isEqualByComparingTo("7.5");
-    }
-
-    @Test
-    void sumAmount_shouldAddAllDaysOfOneGoal() {
-        Goal otherGoal = new Goal();
-        otherGoal.setName("Other Goal");
-        otherGoal.setTarget(BigDecimal.TEN);
-        testEntityManager.persist(otherGoal);
-        log(LocalDate.of(2020, 1, 1), "999999999.999");
-        log(LocalDate.of(2026, 12, 28), "999999999.999");
-        Progress other = new Progress(new ProgressId(otherGoal.getId(), LocalDate.of(2026, 12, 28)));
-        other.setAmount(BigDecimal.ONE);
-        progressRepository.save(other);
-
-        assertThat(progressRepository.sumAmount(goal.getId())).isEqualByComparingTo("1999999999.998");
-    }
-
-    @Test
-    void sums_shouldBeNull_whenNothingLogged() {
-        assertThat(progressRepository.sumAmount(goal.getId())).isNull();
-        assertThat(progressRepository.sumAmountBetween(
-                goal.getId(), LocalDate.of(2026, 12, 28), LocalDate.of(2027, 1, 3))).isNull();
-    }
-
-    private void log(LocalDate effectiveDate, String amount) {
-        Progress progress = new Progress(new ProgressId(goal.getId(), effectiveDate));
-        progress.setAmount(new BigDecimal(amount));
-        progressRepository.save(progress);
-    }
 }

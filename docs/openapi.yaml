@@ -145,43 +145,6 @@ paths:
       summary: Log the Progress of a Goal on one Effective Date.
       tags:
       - Progress
-  /api/goals/{goalId}/progress/{effectiveDate}/total:
-    get:
-      description: |-
-        Get the total Progress of a Goal over the Period that contains an Effective Date.
-        The Period is the one set on the Goal's Target; a week runs from Monday to Sunday.
-        With `NONE` the total covers only the Effective Date, with `LIFETIME` all Progress of the Goal.
-      operationId: getTotal
-      parameters:
-      - description: ID of the Goal the Progress is logged for.
-        in: path
-        name: goalId
-        required: true
-        schema:
-          type: integer
-          format: int64
-      - description: "Any day in the Period to get the total for, as `YYYY-MM-DD`."
-        in: path
-        name: effectiveDate
-        required: true
-        schema:
-          type: string
-          format: date
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ProgressTotalResponse"
-          description: The total for that Period.
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "404":
-          $ref: "#/components/responses/NotFound"
-      summary: Get the total Progress of a Goal over the Period that contains an Effective
-        Date.
-      tags:
-      - Progress
   /api/goals/{id}:
     delete:
       description: |-
@@ -758,22 +721,6 @@ components:
           type: string
           format: date-time
           description: When the amount was last changed; null when nothing is logged.
-    ProgressTotalResponse:
-      type: object
-      description: The total Progress of a Goal over one Period of its Target.
-      properties:
-        amount:
-          type: number
-          description: Sum of the amounts logged in the Period; 0 when nothing is
-            logged.
-        from:
-          type: string
-          format: date
-          description: First day of the Period; null when the Period is `LIFETIME`.
-        to:
-          type: string
-          format: date
-          description: Last day of the Period; null when the Period is `LIFETIME`.
     ValidationProblemDetail:
       allOf:
       - $ref: "#/components/schemas/ProblemDetail"

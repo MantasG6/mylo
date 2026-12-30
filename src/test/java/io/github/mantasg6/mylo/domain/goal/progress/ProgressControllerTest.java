@@ -14,7 +14,6 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 import io.github.mantasg6.mylo.core.exception.ValidationProblemDetail;
@@ -69,66 +68,6 @@ public class ProgressControllerTest {
         assertThat(actual.getInstance()).isEqualTo(URI.create("/api/goals/999/progress/2002-01-10"));
         assertThat(actual.getStatus()).isEqualTo(HttpStatus.NOT_FOUND.value());
         assertThat(actual.getTitle()).isEqualTo(HttpStatus.NOT_FOUND.getReasonPhrase());
-    }
-
-    @Test
-    void GET_total_shouldReturnAmountAndPeriodDays_whenGoalFound() {
-        when(progressService.getTotal(new ProgressId(1L, LocalDate.of(2026, 12, 30))))
-                .thenReturn(ProgressTotalResponse.builder()
-                        .amount(new BigDecimal("12.5"))
-                        .from(LocalDate.of(2026, 12, 28))
-                        .to(LocalDate.of(2027, 1, 3))
-                        .build());
-
-        restTestClient.get().uri("/api/goals/1/progress/2026-12-30/total")
-                .exchange()
-                .expectStatus().isOk()
-                .expectBody()
-                .json("""
-                        {"amount":12.5,"from":"2026-12-28","to":"2027-01-03"}""", JsonCompareMode.STRICT);
-    }
-
-    @Test
-    void GET_total_shouldReturnNullDays_whenPeriodUnbounded() {
-        when(progressService.getTotal(new ProgressId(1L, LocalDate.of(2026, 12, 30))))
-                .thenReturn(ProgressTotalResponse.builder().amount(BigDecimal.ZERO).build());
-
-        restTestClient.get().uri("/api/goals/1/progress/2026-12-30/total")
-                .exchange()
-                .expectStatus().isOk()
-                .expectBody()
-                .json("""
-                        {"amount":0,"from":null,"to":null}""", JsonCompareMode.STRICT);
-    }
-
-    @Test
-    void GET_total_shouldReturnNotFound_whenGoalNotFound() {
-        when(progressService.getTotal(new ProgressId(999L, LocalDate.of(2026, 12, 30))))
-                .thenThrow(new GoalNotFoundException(999L));
-
-        ProblemDetail actual = restTestClient.get()
-                .uri("/api/goals/999/progress/2026-12-30/total")
-                .exchange()
-                .expectStatus().isNotFound()
-                .expectBody(ProblemDetail.class)
-                .returnResult()
-                .getResponseBody();
-
-        assertThat(actual.getDetail()).isEqualTo("Goal with id 999 not found!");
-    }
-
-    @Test
-    void GET_total_shouldReturnBadRequest_whenEffectiveDateFormatInvalid() {
-        ValidationProblemDetail actual = restTestClient.get()
-                .uri("/api/goals/1/progress/202020-01-23/total")
-                .exchange()
-                .expectStatus().isBadRequest()
-                .expectBody(ValidationProblemDetail.class)
-                .returnResult()
-                .getResponseBody();
-
-        assertThat(actual.getErrors().get("effectiveDate"))
-                .contains("Invalid value '202020-01-23'. Expected type: LocalDate");
     }
 
     @Test

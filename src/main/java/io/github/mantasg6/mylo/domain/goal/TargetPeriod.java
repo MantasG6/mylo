@@ -1,56 +1,20 @@
 package io.github.mantasg6.mylo.domain.goal;
 
-import java.time.DayOfWeek;
-import java.time.LocalDate;
-import java.time.temporal.TemporalAdjusters;
-
 /**
- * Period of a Target: the time span its amount is measured over.
+ * Period of a Target: the time span its amount is meant for.
  *
  */
 public enum TargetPeriod {
-    /** The user set no Period, so Mylo does not interpret the time span of the Target. */
+    /** The user set no Period, so the time span is whatever the user decides. */
     NONE,
-    /** A single day. */
+    /** A day. */
     DAY,
-    /** Monday to Sunday. */
+    /** A week. */
     WEEK,
-    /** A calendar month. */
+    /** A month. */
     MONTH,
-    /** A calendar year. */
+    /** A year. */
     YEAR,
-    /** The whole lifetime of the Goal, without a first or last day. */
-    LIFETIME;
-
-    /**
-     * First day of the Period that contains the given date.
-     *
-     * @param date Any day in the Period.
-     * @return First day, the date itself for {@link #NONE}, or null for {@link #LIFETIME}.
-     */
-    public LocalDate firstDay(LocalDate date) {
-        return switch (this) {
-            case NONE, DAY -> date;
-            case WEEK -> date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-            case MONTH -> date.with(TemporalAdjusters.firstDayOfMonth());
-            case YEAR -> date.with(TemporalAdjusters.firstDayOfYear());
-            case LIFETIME -> null;
-        };
-    }
-
-    /**
-     * Last day of the Period that contains the given date.
-     *
-     * @param date Any day in the Period.
-     * @return Last day, the date itself for {@link #NONE}, or null for {@link #LIFETIME}.
-     */
-    public LocalDate lastDay(LocalDate date) {
-        return switch (this) {
-            case NONE, DAY -> date;
-            case WEEK -> date.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY));
-            case MONTH -> date.with(TemporalAdjusters.lastDayOfMonth());
-            case YEAR -> date.with(TemporalAdjusters.lastDayOfYear());
-            case LIFETIME -> null;
-        };
-    }
+    /** The whole lifetime of the Goal. */
+    LIFETIME
 }

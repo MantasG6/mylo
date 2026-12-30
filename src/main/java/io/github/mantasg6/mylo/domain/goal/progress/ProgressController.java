@@ -51,26 +51,6 @@ public class ProgressController {
     }
 
     /**
-     * Get the total Progress of a Goal over the Period that contains an Effective Date.
-     * The Period is the one set on the Goal's Target; a week runs from Monday to Sunday.
-     * With {@code NONE} the total covers only the Effective Date, with {@code LIFETIME} all Progress of the Goal.
-     *
-     * @param goalId ID of the Goal the Progress is logged for.
-     * @param effectiveDate Any day in the Period to get the total for, as {@code YYYY-MM-DD}.
-     * @return The total for that Period.
-     */
-    @ApiResponse(responseCode = "200")
-    @ApiResponse(responseCode = "400", ref = OpenApiResponses.BAD_REQUEST)
-    @ApiResponse(responseCode = "404", ref = OpenApiResponses.NOT_FOUND)
-    @GetMapping("/{effectiveDate}/total")
-    public ResponseEntity<ProgressTotalResponse> getTotal(
-            @PathVariable Long goalId,
-            @PathVariable LocalDate effectiveDate
-    ) {
-        return ResponseEntity.ok(progressService.getTotal(new ProgressId(goalId, effectiveDate)));
-    }
-
-    /**
      * Log the Progress of a Goal on one Effective Date.
      * Replaces any amount logged for that day before; an amount of 0 removes it.
      *
