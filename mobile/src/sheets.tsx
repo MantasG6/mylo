@@ -136,15 +136,19 @@ export function GoalPicker({ onClose, onPick }: { onClose: () => void; onPick: (
   const [creating, setCreating] = useState(false)
   const action = useAction()
 
+  // Adds to the list, so that a slow first load keeps a Goal created meanwhile.
+  const add = (more: Goal[]) => setGoals((listed) =>
+    [...more, ...(listed ?? []).filter((g) => !more.some(({ id }) => id === g.id))].sort((a, b) => b.id - a.id))
+
   useEffect(() => {
-    action.run(async () => setGoals((await api<Goal[]>('GET', '/goals')).sort((a, b) => b.id - a.id)))
+    action.run(async () => add(await api<Goal[]>('GET', '/goals')))
   }, [])
 
   const pick = (goal: Goal) => action.run(async () => { await onPick(goal); onClose() })
 
   if (creating) {
     return <NewGoalForm onPick={onPick} onClose={onClose} onCancel={() => setCreating(false)}
-      onCreated={(goal) => setGoals((g) => [goal, ...(g ?? [])])} />
+      onCreated={(goal) => add([goal])} />
   }
   return (
     <>
