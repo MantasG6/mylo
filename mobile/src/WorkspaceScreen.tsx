@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { api, ApiError, type Goal, type Progress, type Widget, type Workspace } from './api'
 import { fromDay, useToday } from './dates'
-import { Grid, Screen } from './Screen'
+import { Grid, LoadingTiles, Screen } from './Screen'
 import { Sheet } from './Sheet'
 import { Confirm, GoalPicker, LogForm, Menu, NameForm } from './sheets'
 import { colors, fonts, radius, useLayout } from './theme'
@@ -20,7 +20,7 @@ type SheetState =
 
 export function WorkspaceScreen({ workspace }: { workspace: Workspace }) {
   const { wide } = useLayout()
-  const { refresh, openSwitcher } = useWorkspaces()
+  const { stale, failed, refresh, openSwitcher } = useWorkspaces()
   const [sheet, setSheet] = useState<SheetState | null>(null)
   const day = useToday()
   const [progress, setProgress] = useState({ day, amounts: {} as Record<number, number> }) // amount by Goal id for `day`
@@ -86,34 +86,38 @@ export function WorkspaceScreen({ workspace }: { workspace: Workspace }) {
 
   return (
     <Screen>
-      <View style={styles.header}>
-        {wide ? <View style={styles.grow}><Heading level={1}>{workspace.name}</Heading></View> : (
-          <View role="heading" {...{ 'aria-level': 1 }} style={styles.grow}>
-            <Pressable role="button" onPress={openSwitcher} style={styles.switcher}>
-              <T style={fonts.screen}>{workspace.name} <T aria-hidden style={fonts.screen}>▾</T></T>
-            </Pressable>
-          </View>
-        )}
-        <MenuButton label="Workspace menu" onPress={() => setSheet({ kind: 'menu' })} />
-      </View>
-      <FormError error={removal.error} onRetry={removal.retry} />
-      <FormError error={load.error} onRetry={load.retry} />
+      {/* Possibly stale tiles are hidden, not unmounted: an open sheet keeps its typed text and its way back to the button */}
+      {stale && !failed && <LoadingTiles />}
+      <View style={[styles.page, stale && styles.hidden]}>
+        <View style={styles.header}>
+          {wide ? <View style={styles.grow}><Heading level={1}>{workspace.name}</Heading></View> : (
+            <View role="heading" {...{ 'aria-level': 1 }} style={styles.grow}>
+              <Pressable role="button" onPress={openSwitcher} style={styles.switcher}>
+                <T style={fonts.screen}>{workspace.name} <T aria-hidden style={fonts.screen}>▾</T></T>
+              </Pressable>
+            </View>
+          )}
+          <MenuButton label="Workspace menu" onPress={() => setSheet({ kind: 'menu' })} />
+        </View>
+        <FormError error={removal.error} onRetry={removal.retry} />
+        <FormError error={load.error} onRetry={load.retry} />
 
-      <Grid>
-        {[
-          ...widgets.map((w) => (
-            <WidgetTile key={w.id} widget={w} amount={w.content ? amounts[w.content.id] : undefined}
-              note={w.content && pastLog?.goalId === w.content.id ? pastLog.text : undefined}
-              onMenu={() => setSheet({ kind: 'widgetMenu', widget: w })}
-              onPick={() => setSheet({ kind: 'pick', widget: w })}
-              onLog={(goal) => setSheet({ kind: 'log', goal })} />
-          )),
-          <Pressable key="add" role="button" onPress={() => setSheet({ kind: 'pick' })} style={[styles.tile, styles.dashed, styles.add]}>
-            <T strong muted>+ Add Widget</T>
-            {widgets.length === 0 && <T muted style={styles.centre}>Add a Goal to keep yourself accountable</T>}
-          </Pressable>,
-        ]}
-      </Grid>
+        <Grid>
+          {[
+            ...widgets.map((w) => (
+              <WidgetTile key={w.id} widget={w} amount={w.content ? amounts[w.content.id] : undefined}
+                note={w.content && pastLog?.goalId === w.content.id ? pastLog.text : undefined}
+                onMenu={() => setSheet({ kind: 'widgetMenu', widget: w })}
+                onPick={() => setSheet({ kind: 'pick', widget: w })}
+                onLog={(goal) => setSheet({ kind: 'log', goal })} />
+            )),
+            <Pressable key="add" role="button" onPress={() => setSheet({ kind: 'pick' })} style={[styles.tile, styles.dashed, styles.add]}>
+              <T strong muted>+ Add Widget</T>
+              {widgets.length === 0 && <T muted style={styles.centre}>Add a Goal to keep yourself accountable</T>}
+            </Pressable>,
+          ]}
+        </Grid>
+      </View>
 
       {sheet && (
         <Sheet title={titleOf(sheet, workspace)} onClose={close}>
@@ -136,6 +140,7 @@ export function WorkspaceScreen({ workspace }: { workspace: Workspace }) {
             onClose={close} onConfirm={async () => {
               await api('DELETE', `/workspaces/${workspace.id}`)
               await refresh() // this route then finds no Workspace and goes to the first one
+              close() // still here if the refresh failed
             }} />}
         </Sheet>
       )}
@@ -189,6 +194,8 @@ function WidgetTile({ widget, amount, note, onMenu, onPick, onLog }: {
 }
 
 const styles = StyleSheet.create({
+  page: { gap: 16 },
+  hidden: { display: 'none' },
   grow: { flex: 1, minWidth: 0 },
   centre: { textAlign: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },

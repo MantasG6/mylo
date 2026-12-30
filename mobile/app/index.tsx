@@ -8,9 +8,9 @@ import { useWorkspaces } from '../src/workspaces'
 
 /** Goes to the first Workspace, or asks for one on the first visit. */
 export default function Home() {
-  const { workspaces, failed, refresh } = useWorkspaces()
+  const { workspaces, stale, failed, refresh } = useWorkspaces()
   if (failed) return <Screen />
-  if (!workspaces) return <Screen><LoadingTiles /></Screen>
+  if (!workspaces || stale) return <Screen><LoadingTiles /></Screen>
   if (workspaces.length) return <Redirect href={`/w/${workspaces[0].id}`} />
   return (
     <Screen>

@@ -3,8 +3,10 @@ import { createContext, useContext } from 'react'
 import type { Workspace } from './api'
 
 export type WorkspacesState = {
-  /** null until loaded, and after a failed refresh until a Retry succeeds, so no screen shows stale tiles. */
+  /** null until loaded. */
   workspaces: Workspace[] | null
+  /** After a failed refresh, until a Retry succeeds: do not show tiles from `workspaces`. */
+  stale: boolean
   busy: boolean
   failed: boolean
   /** Re-fetches the Workspaces. Never throws: a failure shows the banner, whose Retry repeats only this GET. */

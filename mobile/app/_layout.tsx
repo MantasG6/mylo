@@ -63,7 +63,8 @@ export default function Layout() {
 
   return (
     <WorkspacesContext.Provider value={{
-      workspaces: stale ? null : workspaces,
+      workspaces,
+      stale,
       busy: load.busy,
       failed: load.error !== null,
       refresh,
