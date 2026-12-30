@@ -1,20 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
-import { api, ApiError, today, type Goal, type Progress, type ProgressTotal, type Widget, type Workspace } from './api'
+import { useEffect, useState } from 'react'
+import { api, ApiError, today, type Goal, type Progress, type Widget, type Workspace } from './api'
 import { ConfirmSheet, GoalPicker, LogSheet, NameSheet } from './sheets'
-import { PERIODS, targetAmount } from './target'
+import { targetText } from './target'
 import { FormError, Menu, useAction } from './ui'
+import { formatAmount, formatNumber, UNITS } from './units'
 
 type SheetState =
   | { kind: 'log'; goal: Goal }
   | { kind: 'pick'; widget?: Widget } // no widget = Add Widget
   | { kind: 'rename' }
   | { kind: 'delete' }
-
-const dayPath = (goalId: number, date: string) => `/goals/${goalId}/progress/${date}`
-
-/** Where a tile's amount comes from: the day itself, or the total of the Period around it. */
-const amountPath = (goal: Goal, day: string) =>
-  dayPath(goal.id, day) + (goal.targetPeriod === 'NONE' || goal.targetPeriod === 'DAY' ? '' : '/total')
 
 export function WorkspaceScreen({ workspace, onChanged, onSwitch }: {
   workspace: Workspace
@@ -23,63 +18,36 @@ export function WorkspaceScreen({ workspace, onChanged, onSwitch }: {
 }) {
   const [sheet, setSheet] = useState<SheetState | null>(null)
   const day = useToday()
-  const [amounts, setAmounts] = useState<Record<string, number | undefined>>({}) // by path, so a new day or Period starts empty
-  const requests = useRef(new Map<string, { done: boolean }>()) // latest request per path; responses to older ones are dropped
-  const [saves, setSaves] = useState(0) // each saved Progress makes the totals load again
+  const [progress, setProgress] = useState({ day, amounts: {} as Record<number, number> }) // amount by Goal id for `day`
+  const amounts = progress.day === day ? progress.amounts : {}
   const [pastLog, setPastLog] = useState<{ goalId: number; text: string } | null>(null) // feedback for ~3s
-  const load = useAction() // amounts
-  const removal = useAction()
+  const page = useAction() // progress loading and Widget removal; errors show above the grid
   const widgets = [...workspace.widgets].sort((a, b) => a.position - b.position)
-  const pathList = [...new Set(widgets.flatMap((w) => (w.content ? [amountPath(w.content, day)] : [])))].join(' ')
+  const goalIds = [...new Set(widgets.flatMap((w) => (w.content ? [w.content.id] : [])))]
   const close = () => setSheet(null)
 
-  // Loads every amount that is missing or out of date. The latest run covers them all, so its error and Retry do too;
-  // with nothing missing it sends nothing and clears an error whose tile is gone.
   useEffect(() => {
-    const paths = pathList ? pathList.split(' ') : []
-    const missing = () => paths.filter((path) => !requests.current.get(path)?.done)
-    load.run(async () => {
-      const found = await Promise.all(missing().map(loadAmount))
-      if (found.includes(false)) await onChanged() // its tile becomes an Empty Widget
+    const missing = goalIds.filter((id) => !(id in amounts))
+    if (missing.length) page.run(async () => {
+      const results = await Promise.all(missing.map((id) =>
+        api<Progress>('GET', `/goals/${id}/progress/${day}`).catch((e) => {
+          if (e instanceof ApiError && e.status === 404) return null // the Goal was deleted elsewhere
+          throw e
+        })))
+      const loaded = Object.fromEntries(missing.flatMap((id, i) => {
+        const result = results[i]
+        return result ? [[id, result.amount]] : []
+      }))
+      setProgress((p) => p.day > day ? p // a newer day started meanwhile
+        : { day, amounts: p.day === day ? { ...loaded, ...p.amounts } : loaded }) // amounts saved meanwhile are newer
+      if (results.includes(null)) await onChanged() // its tile becomes an Empty Widget
     })
-  }, [pathList, saves])
+  }, [goalIds.join(), day])
   useEffect(() => {
     if (!pastLog) return
     const t = setTimeout(() => setPastLog(null), 3000)
     return () => clearTimeout(t)
   }, [pastLog])
-
-  /** False when the Goal was deleted elsewhere. */
-  async function loadAmount(path: string) {
-    const request = { done: false }
-    const isLatest = () => requests.current.get(path) === request
-    requests.current.set(path, request)
-    try {
-      const { amount } = await api<Progress | ProgressTotal>('GET', path)
-      if (isLatest()) {
-        request.done = true
-        setAmounts((a) => ({ ...a, [path]: amount }))
-      }
-      return true
-    } catch (e) {
-      if (isLatest()) setAmounts((a) => ({ ...a, [path]: undefined })) // don't keep showing a total from before a save
-      if (e instanceof ApiError && e.status === 404) return false
-      throw e
-    }
-  }
-
-  function progressSaved(goalId: number, date: string, amount: number) {
-    const path = dayPath(goalId, date)
-    requests.current.set(path, { done: true })
-    setAmounts((a) => ({ ...a, [path]: amount }))
-    for (const p of requests.current.keys()) {
-      if (p.startsWith(`/goals/${goalId}/`) && p.endsWith('/total')) requests.current.delete(p)
-    }
-    setSaves((n) => n + 1)
-    if (date === today()) return
-    const label = new Date(`${date}T00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
-    setPastLog({ goalId, text: `Logged ${amount} for ${label}` })
-  }
 
   async function pickGoal(goal: Goal, widget?: Widget) {
     if (widget) {
@@ -103,9 +71,7 @@ export function WorkspaceScreen({ workspace, onChanged, onSwitch }: {
           ['Delete Workspace', () => setSheet({ kind: 'delete' }), true],
         ]} />
       </header>
-      {/* Separate, so a failed removal never hides a failed amount, and each Retry repeats only its own request. */}
-      <FormError error={removal.error} fields={[]} onRetry={removal.retry} />
-      <FormError error={load.error} fields={[]} onRetry={load.retry} />
+      <FormError error={page.error} fields={[]} onRetry={page.retry} />
 
       <div className="grid">
         {widgets.map((w) => {
@@ -113,7 +79,7 @@ export function WorkspaceScreen({ workspace, onChanged, onSwitch }: {
           const menu = (
             <Menu label="Widget menu" items={[
               ['Change Goal', () => setSheet({ kind: 'pick', widget: w })],
-              ['Remove from Workspace', () => removal.run(async () => { await api('DELETE', `/widgets/${w.id}`); await onChanged() }), true],
+              ['Remove from Workspace', () => page.run(async () => { await api('DELETE', `/widgets/${w.id}`); await onChanged() }), true],
             ]} />
           )
           if (!goal) {
@@ -125,18 +91,27 @@ export function WorkspaceScreen({ workspace, onChanged, onSwitch }: {
               </div>
             )
           }
-          const amount = amounts[amountPath(goal, day)] // undefined while loading
+          const amount = amounts[goal.id] // undefined while loading
           const done = amount !== undefined && amount >= goal.target
           const pct = amount === undefined || amount < 0 ? 0 : // older Progress can be negative
             goal.target > 0 ? Math.min(100, (amount / goal.target) * 100) : 100
+          const unit = goal.targetUnit
+          const daily = goal.targetPeriod === 'NONE' || goal.targetPeriod === 'DAY' // only then today's amount can be held against the Target
+          // Before "/ 20 pages" the Unit is left out, except a currency's sign.
+          const write = daily && !UNITS[unit].currency ? formatNumber : formatAmount
           return (
             <div key={w.id} className="tile">
               {menu}
               <h3>{goal.name}</h3>
-              <p className="num muted">{PERIODS[goal.targetPeriod].soFar}: <strong className="amount">{amount ?? '–'}</strong> / {targetAmount(goal)}</p>
-              <div className="bar">
-                <div className={done ? 'full' : ''} style={{ width: `${pct}%` }} />
-              </div>
+              <p className="num muted">
+                Today: <strong className="amount">{amount === undefined ? '–' : write(amount, unit)}</strong>
+                {daily && ` / ${formatAmount(goal.target, unit)}`}
+              </p>
+              {daily ? (
+                <div className="bar">
+                  <div className={done ? 'full' : ''} style={{ width: `${pct}%` }} />
+                </div>
+              ) : <p className="num muted">Target {targetText(goal)}</p>}
               {pastLog?.goalId === goal.id && <p className="hint" role="status">{pastLog.text}</p>}
               <button className="primary" onClick={() => setSheet({ kind: 'log', goal })}>Log</button>
             </div>
@@ -149,7 +124,12 @@ export function WorkspaceScreen({ workspace, onChanged, onSwitch }: {
       </div>
 
       {sheet?.kind === 'log' && (
-        <LogSheet goal={sheet.goal} onClose={close} onSaved={progressSaved} />
+        <LogSheet goal={sheet.goal} onClose={close}
+          onSaved={(goalId, date, amount) => {
+            if (date === day) return setProgress((p) => ({ day, amounts: { ...(p.day === day ? p.amounts : {}), [goalId]: amount } }))
+            const label = new Date(`${date}T00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+            setPastLog({ goalId, text: `Logged ${formatAmount(amount, sheet.goal.targetUnit)} for ${label}` })
+          }} />
       )}
       {sheet?.kind === 'pick' && (
         <GoalPicker title={sheet.widget ? 'Choose Goal' : 'Add Widget'} onClose={close}

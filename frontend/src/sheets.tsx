@@ -1,10 +1,32 @@
 // Sheets used by more than one screen.
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { api, today, type Goal, type Progress } from './api'
+import { useEffect, useRef, useState, type ComponentProps, type FormEvent } from 'react'
+import { api, today, type Goal, type Progress, type TargetUnit } from './api'
 import { PERIODS, targetText } from './target'
 import { Actions, Field, FormError, SelectField, Sheet, useAction } from './ui'
+import { formatNumber, readAmount, tidyAmount, UNITS } from './units'
 
 const submit = (fn: () => void) => (e: FormEvent) => { e.preventDefault(); fn() }
+
+/** Input for an amount in a Unit. A text input, because a number input can't show grouping or the local separators. */
+function AmountField({ label, unit, value, onChange, ...field }: {
+  label: string
+  unit: TargetUnit
+  value: string
+  onChange: (text: string) => void
+} & Omit<ComponentProps<typeof Field>, 'label' | 'value' | 'onChange'>) {
+  const ref = useRef<HTMLInputElement>(null)
+  const { problem } = readAmount(value, unit)
+  useEffect(() => ref.current?.setCustomValidity(problem), [problem])
+  return (
+    <Field {...field} ref={ref} label={UNITS[unit].label ? `${label} (${UNITS[unit].label})` : label}
+      type="text" inputMode="decimal" autoComplete="off" required
+      value={value} onChange={(e) => onChange(e.target.value)}
+      onBlur={() => {
+        const tidy = tidyAmount(value, unit)
+        if (tidy !== value) onChange(tidy) // only a real change counts as typing
+      }} />
+  )
+}
 
 /** Log Progress for one Goal on an Effective Date (default today). */
 export function LogSheet({ goal, onClose, onSaved }: {
@@ -23,7 +45,7 @@ export function LogSheet({ goal, onClose, onSaved }: {
     if (date) load.run(async () => {
       try {
         const p = await api<Progress>('GET', `/goals/${goal.id}/progress/${date}`)
-        if (!stale && !touched.current) setAmount(p.id ? String(p.amount) : '')
+        if (!stale && !touched.current) setAmount(p.id ? formatNumber(p.amount, goal.targetUnit) : '')
       } catch (e) {
         if (!stale && !touched.current) setAmount('')
         throw e
@@ -35,7 +57,7 @@ export function LogSheet({ goal, onClose, onSaved }: {
   return (
     <Sheet title={goal.name} onClose={onClose}>
       <form onSubmit={submit(() => save.run(async () => {
-        const p = await api<Progress>('PUT', `/goals/${goal.id}/progress/${date}`, { amount: Number(amount) })
+        const p = await api<Progress>('PUT', `/goals/${goal.id}/progress/${date}`, { amount: readAmount(amount, goal.targetUnit).value })
         onSaved?.(goal.id, date, p.amount)
         onClose()
       }))}>
@@ -43,8 +65,8 @@ export function LogSheet({ goal, onClose, onSaved }: {
         <FormError error={save.error} fields={['amount', 'effectiveDate']} onRetry={save.retry} />
         <Field label="Effective Date" name="effectiveDate" type="date" required max={today()}
           value={date} onChange={(e) => { touched.current = false; setDate(e.target.value) }} error={save.error} />
-        <Field label={goal.targetUnit ? `Amount (${goal.targetUnit})` : 'Amount'} name="amount" type="number" min="0" step="0.001" required data-autofocus
-          value={amount} onChange={(e) => { touched.current = true; setAmount(e.target.value) }} error={save.error} />
+        <AmountField label="Amount" name="amount" unit={goal.targetUnit} data-autofocus
+          value={amount} onChange={(text) => { touched.current = true; setAmount(text) }} error={save.error} />
         <p className="hint">Replaces the amount for this day. 0 clears it.</p>
         <Actions busy={save.busy} disabled={load.busy} onCancel={onClose} />
       </form>
@@ -56,11 +78,20 @@ const GOAL_FIELDS = ['name', 'target', 'targetUnit', 'targetPeriod']
 
 /** Name, Target, Unit and Period inputs, shared by the Goal sheet and the Goal picker. */
 function GoalFields({ goal, error }: { goal?: Goal; error: ReturnType<typeof useAction>['error'] }) {
+  const [unit, setUnit] = useState(goal?.targetUnit ?? 'NONE')
+  const [target, setTarget] = useState(goal ? formatNumber(goal.target, goal.targetUnit) : '')
   return (
     <>
       <Field label="Name" name="name" required maxLength={25} defaultValue={goal?.name} error={error} autoFocus data-autofocus />
-      <Field label="Target" name="target" type="number" min="0" step="0.001" required defaultValue={goal?.target} error={error} />
-      <Field label="Unit (optional)" name="targetUnit" maxLength={10} placeholder="pages" defaultValue={goal?.targetUnit ?? ''} error={error} />
+      <AmountField label="Target" name="target" unit={unit} value={target} onChange={setTarget} error={error} />
+      <SelectField label="Unit" name="targetUnit" value={unit} error={error}
+        onChange={(e) => {
+          const next = e.target.value as TargetUnit
+          setUnit(next)
+          setTarget(tidyAmount(target, next)) // 20 becomes 20.00 for a currency
+        }}
+        options={Object.entries(UNITS).map(([value, { name }]) => [value, name])} />
+      {goal && unit !== goal.targetUnit && <p className="hint">Amounts already logged keep their numbers.</p>}
       <SelectField label="Period" name="targetPeriod" defaultValue={goal?.targetPeriod ?? 'NONE'} error={error}
         options={Object.entries(PERIODS).map(([value, { name }]) => [value, name])} />
     </>
@@ -69,10 +100,11 @@ function GoalFields({ goal, error }: { goal?: Goal; error: ReturnType<typeof use
 
 const goalFromForm = (form: HTMLFormElement) => {
   const data = new FormData(form)
+  const targetUnit = String(data.get('targetUnit')) as TargetUnit
   return {
     name: String(data.get('name')),
-    target: Number(data.get('target')),
-    targetUnit: String(data.get('targetUnit')), // '' clears it
+    target: readAmount(String(data.get('target')), targetUnit).value,
+    targetUnit,
     targetPeriod: String(data.get('targetPeriod')),
   }
 }
