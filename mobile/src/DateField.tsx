@@ -23,7 +23,7 @@ export function DateField({ label, value, max, onChange, messages }: DateFieldPr
     <FieldFrame label={label} messages={messages}>
       {Platform.OS === 'ios' ? (
         <View style={styles.ios}>
-          <DateTimePicker {...picker} mode="date" display="compact" themeVariant="light" accentColor={colors.primary} aria-label={label} />
+          <DateTimePicker {...picker} mode="date" display="compact" themeVariant="light" accentColor={colors.primary} accessibilityLabel={label} />
         </View>
       ) : (
         <Pressable role="button" onPress={() => DateTimePickerAndroid.open({ ...picker, mode: 'date' })}

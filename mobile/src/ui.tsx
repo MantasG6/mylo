@@ -76,7 +76,8 @@ export function Row({ onPress, disabled, active, first, style, children }: {
 }) {
   const ref = useFirstFocus<ComponentRef<typeof View>>(first)
   return (
-    <Pressable ref={ref} role="button" disabled={disabled} onPress={onPress} aria-selected={active}
+    <Pressable ref={ref} role="button" disabled={disabled} onPress={onPress}
+      {...(Platform.OS === 'web' ? { 'aria-current': active ? 'page' : undefined } : { 'aria-selected': active })}
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
         styles.row, (pressed || hovered) && styles.pressed, active && styles.active, disabled && styles.disabled, style,
       ]}>
