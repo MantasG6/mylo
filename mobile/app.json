@@ -6,7 +6,7 @@
     "scheme": "mylo",
     "userInterfaceStyle": "light",
     "backgroundColor": "#F6F6F4",
-    "plugins": ["expo-router"],
+    "plugins": [["expo-router", { "sitemap": false }]],
     "web": { "output": "single" },
     "android": { "package": "io.github.mantasg6.mylo" },
     "ios": { "bundleIdentifier": "io.github.mantasg6.mylo", "supportsTablet": true }
