@@ -692,7 +692,8 @@ components:
         type:
           type: string
           description: "Type of the Widget, deciding what its Widget Content is. Required\
-            \ on create; changing it on update is not supported yet."
+            \ on create; on update it may only repeat the current type, a different\
+            \ type is rejected with 400."
           enum:
           - GOAL
         workspaceId:

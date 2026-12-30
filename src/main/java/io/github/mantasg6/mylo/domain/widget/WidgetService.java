@@ -97,6 +97,7 @@ public class WidgetService {
      * @param request Request with Widget details to update.
      * @return Details of the updated Widget.
      * @throws WidgetNotFoundException if Widget with provided id not found.
+     * @throws WidgetTypeChangeException if type in the request differs from the current type.
      * @throws WorkspaceNotFoundException if Workspace with workspaceId in the request not found.
      * @throws WidgetPositionException if position in the request is already taken.
      */
@@ -105,14 +106,15 @@ public class WidgetService {
         // Retrieve required entities.
         Widget widget = widgetRepository.findById(id)
                 .orElseThrow(() -> new WidgetNotFoundException(id));
+
+        // Terminate if the request changes the type; repeating the current type is allowed.
+        if (request.type() != null && request.type() != widget.getType()) {
+            throw new WidgetTypeChangeException();
+        }
+
         Long workspaceId = widget.getWorkspace().getId();
         Workspace widgetWorkspace = workspaceRepository.findById(workspaceId)
                 .orElseThrow(() -> new WorkspaceNotFoundException(workspaceId));
-
-        // Update type. TODO: Implement type update when more than 1 type is implemented.
-        if (request.type() != null) {
-            throw new UnsupportedOperationException("Type update is not implemented yet");
-        }
 
         // Update Workspace.
         if (request.workspaceId() != null) {
