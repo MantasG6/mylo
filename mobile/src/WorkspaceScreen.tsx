@@ -34,6 +34,7 @@ export function WorkspaceScreen({ workspace }: { workspace: Workspace }) {
   const close = () => setSheet((open) => (open === sheet ? null : open))
 
   useEffect(() => {
+    if (stale) return // hidden: a failure here would show no Retry until the Workspaces are back
     const missing = goalIds.filter((id) => !(id in amounts))
     if (missing.length) load.run(async () => {
       const results = await Promise.all(missing.map((id) =>
@@ -47,7 +48,7 @@ export function WorkspaceScreen({ workspace }: { workspace: Workspace }) {
         : { day, amounts: p.day === day ? { ...loaded, ...p.amounts } : loaded }) // amounts saved meanwhile are newer
       if (results.includes(null)) await refresh() // its tile becomes an Empty Widget
     })
-  }, [goalIds.join(), day])
+  }, [goalIds.join(), day, stale])
   useEffect(() => {
     if (!pastLog) return
     const timer = setTimeout(() => setPastLog(null), 3000)
