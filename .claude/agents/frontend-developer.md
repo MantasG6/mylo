@@ -16,7 +16,7 @@ Read `.claude/team.md` first, then the plan and breakdown you were given, and `d
 2. Follow the UI spec: mobile first, and with loading, empty and error states for anything that calls the API. Update the spec when the agreed design changes it.
 3. Run `npm ci` once in the worktree's `frontend/`, then `npm run build`, which includes the type check.
 4. Try the change in the running app at phone and desktop widths when you have a browser to do it with. If you do not, tell your reviewer that it was only type checked.
-5. Commit in small steps and push.
+5. Commit in small steps and push each one.
 
 ## Review
 

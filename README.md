@@ -38,4 +38,4 @@ npm run build   # type check + build into target/classes/static
 ```
 
 ## Agent team
-A team of Claude Code agents can plan, build and review an issue: run `claude --agent planner`. See [docs/agent-team.md](docs/agent-team.md).
+A team of Claude Code agents works through the issues in cloud sessions and opens pull requests. See [docs/agent-team.md](docs/agent-team.md).

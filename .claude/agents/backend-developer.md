@@ -16,9 +16,7 @@ Read `.claude/team.md` first, then the plan and breakdown you were given. Take d
 2. Follow the patterns of the neighbouring code. Endpoint and field descriptions come from Javadoc (ADR 0001).
 3. After an API change, refresh the contract: `./mvnw test -Dtest=OpenApiSnapshotTest -Dopenapi.update=true`. Check the diff of `docs/openapi.yaml`, and message frontend-developer if it differs from the breakdown.
 4. Run the suite: `./mvnw test -Dtest='*Test,*IT'`. The `*IT` tests need Docker; if it is not running, use `./mvnw test` and tell your reviewer the `*IT` tests did not run.
-5. Commit in small steps and push.
-
-The project needs Java 25.
+5. Commit in small steps and push each one.
 
 ## Review
 

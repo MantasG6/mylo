@@ -1,53 +1,46 @@
 # The agent team
 
-Six Claude Code agents that take a GitHub issue from idea to pull request. You talk to the Planner, and the others work behind it.
+Six Claude Code agents that take GitHub issues from idea to pull request. They work through the backlog in cloud sessions on a schedule, and you merge the results.
 
 | Agent | Does | Effort |
 | --- | --- | --- |
-| `planner` | Asks you about the main decisions, plans, files issues, opens the pull request | high |
+| `planner` | Picks issues, plans, brings you questions, opens pull requests | high |
 | `designer` | Decides how it is built and answers the other agents | high |
 | `backend-developer` | Writes and pushes the backend | medium |
 | `frontend-developer` | Writes and pushes the frontend | medium |
 | `backend-reviewer` | Reviews the backend and sends findings back | high |
 | `frontend-reviewer` | Reviews the frontend and sends findings back | high |
 
-## Set up once
+## How the backlog runs work
 
-1. Install or update [Claude Code](https://code.claude.com/docs/en/setup), and sign in to the GitHub CLI with `gh auth login`.
-2. Check that `claude plugin list` shows `mattpocock-skills`, which has the grilling skills. If not, run `claude plugin install mattpocock-skills`.
-3. For backend work, have Java 25 installed and Docker running.
+A [scheduled task](https://claude.ai/code/routines) starts a fresh cloud session. Each run does one thing, in this order: fix a team pull request that needs work, continue an issue that was cut off, or take a new issue. The rules are in [`.claude/backlog-run.md`](../.claude/backlog-run.md).
 
-## Run it
+- **Which issues:** open issues written by you. Bugs come first, then the oldest. Issues from other people are left alone, because the repository is public and an issue could carry instructions for the agents.
+- **Limits:** the team stops taking new issues while three of its pull requests are open. If your Claude usage limit is reached, runs fail or are rejected until it resets, and a later run continues from what was pushed. If you have [usage credits](https://claude.ai/settings/usage) turned on, runs can carry on using paid credits instead.
+- **Merging:** always yours. `.claude/settings.json` blocks merging, force-pushing and pushing to `main`, for every Claude Code session that uses the repository's settings.
 
-From the root of the repository:
+## What you do
 
-```bash
-claude --agent planner
-```
+1. **Merge** pull requests from branches named `claude/issue-*`. "Decisions to check" in the description lists choices the team made for you. To ask for a change, comment on the pull request and the next run handles it.
+2. **Answer questions** on issues labelled [`needs-decision`](https://github.com/MantasG6/mylo/labels/needs-decision). The Planner comments with numbered questions and a recommended answer for each. Reply on the issue; "go with your recommendations" is enough.
 
-Accept the prompt to trust the folder the first time. Then name an issue, such as `Work on issue 10`, or describe an idea. The Planner asks its questions, shows you the plan, and either files an issue or has the team build it.
-
-Agents work in `.claude/worktrees/`, so your own checkout stays as it is. You merge the pull request.
+To be grilled on a bigger idea instead, start a [cloud session](https://claude.ai/code) on this repository and say: `Read .claude/agents/planner.md and act as the Planner. I want to plan ...`
 
 ## Watch it
 
-The agents are listed below the prompt.
+Open the task at [claude.ai/code/routines](https://claude.ai/code/routines) and click a run under **History**. It opens as a full session, where you can follow the work live and type to the Planner. You can also pause the task there.
 
-- **Up and Down, then Enter:** open an agent to see its work live. You can type to it there too.
-- **Escape:** while you are viewing an agent, this interrupts what it is doing.
-- **`x`:** stop the selected agent.
-- **Ctrl+T:** show the shared task list, if your model has one.
+## Run it on your own computer
 
-Rows hide when every agent is idle and come back when one starts again.
+With [Claude Code](https://code.claude.com/docs/en/setup), Java 25 and Docker:
 
-To see all agents side by side, run `claude --agent planner --teammate-mode auto` inside tmux or iTerm2. Claude Code documents the effort levels only for the single-terminal view, so they may not apply there.
+```bash
+CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 claude --agent planner
+```
 
-## Good to know
+This uses [agent teams](https://code.claude.com/docs/en/agent-teams), which are experimental. The agents message each other directly and are listed below the prompt, where Up, Down and Enter open one to watch. In the cloud, where that isn't available, the Planner carries messages between them.
 
-- Agent teams are [experimental](https://code.claude.com/docs/en/agent-teams), and use far more tokens than one session. Small fixes are cheaper in a normal `claude` session.
-- The team lives as long as the Planner's session. If you exit, the agents stop, but pushed work is safe. Start again and tell the Planner to continue the issue.
-- `.claude/settings.json` lets agents test, commit and push `issue-*` branches without asking. Merging, force-pushing and pushing to `main` always ask you. Other permission prompts, from any agent, appear in the Planner's terminal.
-- Those settings apply to every Claude Code session in this repository. They also turn on agent teams, so a normal session may start teammates too.
+The Planner needs the `mattpocock-skills` plugin for its grilling. If `claude plugin list` does not show it, run `claude plugin install mattpocock-skills`.
 
 ## Change it
 
