@@ -161,6 +161,48 @@ public class ProgressControllerTest {
     }
 
     @Test
+    void PUT_shouldReturnBadRequest_whenAmountNegative() {
+        ProgressRequest invalidRequest = ProgressRequest.builder()
+                .amount(new BigDecimal("-5")).build();
+
+        ValidationProblemDetail actual = restTestClient.put()
+                .uri("/api/goals/1/progress/2020-01-23")
+                .body(invalidRequest)
+                .exchange()
+                .expectStatus().isBadRequest()
+                .expectBody(ValidationProblemDetail.class)
+                .returnResult()
+                .getResponseBody();
+
+        assertThat(actual.getDetail()).isEqualTo("Validation failed");
+        assertThat(actual.getInstance()).isEqualTo(URI.create("/api/goals/1/progress/2020-01-23"));
+        assertThat(actual.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST.value());
+        assertThat(actual.getTitle()).isEqualTo(HttpStatus.BAD_REQUEST.getReasonPhrase());
+        assertThat(actual.getErrors().get("amount")).contains("Amount cannot be negative");
+    }
+
+    @Test
+    void PUT_shouldReturnOk_whenAmountZero() {
+        ProgressId id = new ProgressId(1L, LocalDate.of(2020, 1, 23));
+        ProgressRequest request = ProgressRequest.builder()
+                .amount(BigDecimal.ZERO).build();
+        ProgressResponse response = ProgressResponse.builder()
+                .amount(BigDecimal.ZERO).build();
+        when(progressService.updateProgress(id, request)).thenReturn(response);
+
+        ProgressResponse actual = restTestClient.put()
+                .uri("/api/goals/1/progress/2020-01-23")
+                .body(request)
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody(ProgressResponse.class)
+                .returnResult()
+                .getResponseBody();
+
+        assertThat(actual.amount()).isEqualTo(BigDecimal.ZERO);
+    }
+
+    @Test
     void PUT_shouldReturnBadRequest_whenAmountMoreThan3DecimalPlaces() {
         ProgressRequest invalidRequest = ProgressRequest.builder()
                 .amount(new BigDecimal("199.1847"))

@@ -521,8 +521,10 @@ components:
           minLength: 1
         target:
           type: number
-          description: "Target amount of the Goal: up to 9 integer and 3 decimal digits.\
-            \ Its unit and time span are whatever the user decides. Required on create."
+          description: "Target amount of the Goal: 0 or more, up to 9 integer and\
+            \ 3 decimal digits. Its unit and time span are whatever the user decides.\
+            \ Required on create."
+          minimum: 0
     GoalResponse:
       type: object
       description: "A Goal: something the user wants to achieve, measured against\
@@ -630,8 +632,9 @@ components:
         amount:
           type: number
           description: "Amount logged for the Effective Date, replacing any amount\
-            \ logged before: up to 9 integer and 3 decimal digits. An amount of 0\
-            \ removes the Progress for that day."
+            \ logged before: 0 or more, up to 9 integer and 3 decimal digits. An amount\
+            \ of 0 removes the Progress for that day."
+          minimum: 0
       required:
       - amount
     ProgressResponse:

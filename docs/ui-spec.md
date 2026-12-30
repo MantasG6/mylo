@@ -30,7 +30,7 @@ Switching Workspace: on mobile, tapping the Workspace name in the header opens a
 Shown:
 - Header: Workspace name (switcher on mobile), overflow menu: Rename, Delete Workspace.
 - Widgets as a grid of tiles, sorted by Position ascending.
-- **Goal Widget tile**: Goal name, "Today: {amount} / {Target}", progress bar (today's amount / Target, capped at 100%), a `Log` button.
+- **Goal Widget tile**: Goal name, "Today: {amount} / {Target}", progress bar (today's amount / Target, capped at 100%; empty for an older negative amount), a `Log` button.
 - **Empty Widget tile**: muted dashed tile, text "Goal was deleted", button `Choose Goal`.
 - Last tile: dashed `+ Add Widget` tile.
 
@@ -53,14 +53,14 @@ Endpoints:
 Shown: list of all Goals (name, Target), newest first (id descending), `+ New Goal` button.
 Actions:
 - Tapping a row opens the edit sheet (no separate edit button).
-- New / edit Goal: sheet with `Name` (1-25 chars) and `Target` (number, up to 3 decimals). Save / Cancel.
+- New / edit Goal: sheet with `Name` (1-25 chars) and `Target` (number, 0 or more, up to 3 decimals). Save / Cancel.
 - After a Goal is saved or deleted, Workspaces are re-fetched (tiles show Goal names).
 - Delete Goal (danger button below Save / Cancel in the edit sheet): confirm "Deletes the Goal and all its Progress. Widgets showing it become Empty Widgets."
 - `Log` on each row opens the same Log Progress sheet.
 Endpoints: `GET /api/goals`, `POST /api/goals`, `PATCH /api/goals/{id}`, `DELETE /api/goals/{id}`.
 
 ### 2.3 Log Progress sheet
-Shown: Goal name, `Effective Date` (date input, default today, `max` = today), `Amount` (number) prefilled with the Progress already logged that day.
+Shown: Goal name, `Effective Date` (date input, default today, `max` = today), `Amount` (number, 0 or more) prefilled with the Progress already logged that day.
 Hint under the amount: "Replaces the amount for this day. 0 clears it."
 Actions: `Save` (primary), `Cancel`. Changing the date re-fetches the amount for that day.
 Endpoints: `GET` then `PUT /api/goals/{goalId}/progress/{effectiveDate}` `{amount}`.

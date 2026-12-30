@@ -162,6 +162,98 @@ public class GoalControllerTest {
 
 
     @Test
+    void POST_shouldReturnBadRequest_whenTargetNegative() {
+        GoalRequest invalidRequest = GoalRequest.builder()
+                .name("Goal #1")
+                .target(new BigDecimal("-0.001"))
+                .build();
+
+        ValidationProblemDetail actual = restTestClient.post()
+                .uri("/api/goals")
+                .body(invalidRequest)
+                .exchange()
+                .expectStatus().isBadRequest()
+                .expectBody(ValidationProblemDetail.class)
+                .returnResult()
+                .getResponseBody();
+
+        assertThat(actual.getDetail()).isEqualTo("Validation failed");
+        assertThat(actual.getInstance()).isEqualTo(URI.create("/api/goals"));
+        assertThat(actual.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST.value());
+        assertThat(actual.getTitle()).isEqualTo(HttpStatus.BAD_REQUEST.getReasonPhrase());
+        assertThat(actual.getErrors().get("target")).contains("Target cannot be negative");
+    }
+
+    @Test
+    void POST_shouldReturnCreated_whenTargetZero() {
+        GoalRequest request = GoalRequest.builder()
+                .name("Goal #1")
+                .target(BigDecimal.ZERO)
+                .build();
+        GoalResponse expected = GoalResponse.builder()
+                .id(1L)
+                .name("Goal #1")
+                .target(BigDecimal.ZERO)
+                .build();
+        when(goalService.createGoal(request)).thenReturn(expected);
+
+        GoalResponse actual = restTestClient.post().uri("/api/goals")
+                .body(request)
+                .exchange()
+                .expectStatus().isCreated()
+                .expectBody(GoalResponse.class)
+                .returnResult()
+                .getResponseBody();
+
+        assertThat(actual.target()).isEqualTo(BigDecimal.ZERO);
+    }
+
+    @Test
+    void PATCH_shouldReturnBadRequest_whenTargetNegative() {
+        GoalRequest invalidRequest = GoalRequest.builder()
+                .target(new BigDecimal("-0.001"))
+                .build();
+
+        ValidationProblemDetail actual = restTestClient.patch()
+                .uri("/api/goals/1")
+                .body(invalidRequest)
+                .exchange()
+                .expectStatus().isBadRequest()
+                .expectBody(ValidationProblemDetail.class)
+                .returnResult()
+                .getResponseBody();
+
+        assertThat(actual.getDetail()).isEqualTo("Validation failed");
+        assertThat(actual.getInstance()).isEqualTo(URI.create("/api/goals/1"));
+        assertThat(actual.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST.value());
+        assertThat(actual.getTitle()).isEqualTo(HttpStatus.BAD_REQUEST.getReasonPhrase());
+        assertThat(actual.getErrors().get("target")).contains("Target cannot be negative");
+    }
+
+    @Test
+    void PATCH_shouldReturnOk_whenTargetZero() {
+        GoalRequest request = GoalRequest.builder()
+                .target(BigDecimal.ZERO)
+                .build();
+        GoalResponse expected = GoalResponse.builder()
+                .id(1L)
+                .name("Goal #1")
+                .target(BigDecimal.ZERO)
+                .build();
+        when(goalService.updateGoal(1L, request)).thenReturn(expected);
+
+        GoalResponse actual = restTestClient.patch().uri("/api/goals/1")
+                .body(request)
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody(GoalResponse.class)
+                .returnResult()
+                .getResponseBody();
+
+        assertThat(actual.target()).isEqualTo(BigDecimal.ZERO);
+    }
+
+    @Test
     void POST_shouldReturnBadRequest_whenTargetMoreThan3DecimalPlaces() {
         GoalRequest invalidRequest = GoalRequest.builder()
                 .target(new BigDecimal("1.3183"))
