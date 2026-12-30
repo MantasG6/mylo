@@ -21,7 +21,9 @@ export default function Layout() {
   const pathname = usePathname()
   const [workspaces, setWorkspaces] = useState<Workspace[] | null>(null)
   const [stale, setStale] = useState(false) // the last refresh failed
-  const [sheet, setSheet] = useState<'switch' | 'new' | null>(null)
+  const [sheet, setSheet] = useState<{ kind: 'switch' | 'new' } | null>(null)
+  const openSheet = useRef(sheet) // for code that runs after a request
+  openSheet.current = sheet
   const load = useAction()
   const latest = useRef(0) // an older response must not replace a newer one
 
@@ -45,13 +47,20 @@ export default function Layout() {
   if (current && current.id !== lastId) setLastId(current.id)
   const lastViewed = workspaces?.find((w) => w.id === lastId) ?? workspaces?.[0]
 
+  // Browser Back leaves the switcher's screen. New Workspace stays open, because it may hold typed text.
+  useEffect(() => { setSheet((open) => (open?.kind === 'switch' ? null : open)) }, [pathname])
+
+  // Only the sheet that asked: a slow save must not close one that was opened meanwhile.
+  const close = () => setSheet((open) => (open === sheet ? null : open))
+
   async function createWorkspace(name: string) {
     const created = await api<Workspace>('POST', '/workspaces', { name })
     await refresh()
+    if (openSheet.current !== sheet) return // closed meanwhile: do not take the user away from what they do now
+    close()
     router.navigate(`/w/${created.id}`)
   }
 
-  const close = () => setSheet(null)
   return (
     <WorkspacesContext.Provider value={{
       workspaces: stale ? null : workspaces,
@@ -59,7 +68,7 @@ export default function Layout() {
       failed: load.error !== null,
       refresh,
       retry: load.retry,
-      openSwitcher: () => setSheet('switch'),
+      openSwitcher: () => setSheet({ kind: 'switch' }),
     }}>
       <StatusBar style="dark" />
       <View style={[styles.app, wide && styles.appWide]}>
@@ -70,7 +79,7 @@ export default function Layout() {
               {workspaces?.map((w) => (
                 <SidebarLink key={w.id} href={`/w/${w.id}`} active={w.id === current?.id}>{w.name}</SidebarLink>
               ))}
-              <Button label="+ New Workspace" onPress={() => setSheet('new')} />
+              <Button label="+ New Workspace" onPress={() => setSheet({ kind: 'new' })} />
               <View style={styles.divider} />
               <SidebarLink href="/goals" active={onGoals}>Goals</SidebarLink>
             </ScrollView>
@@ -86,12 +95,12 @@ export default function Layout() {
       </View>
 
       {sheet && (
-        <Sheet title={sheet === 'switch' ? 'Workspaces' : 'New Workspace'} onClose={close}>
-          {sheet === 'switch' ? (
-            <WorkspaceList workspaces={workspaces ?? []} currentId={current?.id} onNew={() => setSheet('new')}
+        <Sheet title={sheet.kind === 'switch' ? 'Workspaces' : 'New Workspace'} onClose={close}>
+          {sheet.kind === 'switch' ? (
+            <WorkspaceList workspaces={workspaces ?? []} currentId={current?.id} onNew={() => setSheet({ kind: 'new' })}
               onPick={(id) => { close(); router.navigate(`/w/${id}`) }} onClose={close} />
           ) : (
-            <NameForm onCancel={close} onSave={async (name) => { await createWorkspace(name); close() }} />
+            <NameForm onCancel={close} onSave={createWorkspace} />
           )}
         </Sheet>
       )}

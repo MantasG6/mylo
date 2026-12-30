@@ -163,7 +163,7 @@ export function GoalPicker({ onClose, onPick }: { onClose: () => void; onPick: (
       {goals?.length === 0 && <T muted>No Goals yet</T>}
       <Actions>
         <Button label="Cancel" first onPress={onClose} />
-        <Button label="New Goal" variant="primary" onPress={() => setCreating(true)} />
+        <Button label="New Goal" variant="primary" disabled={action.busy && goals !== null} onPress={() => setCreating(true)} />
       </Actions>
     </>
   )
@@ -199,7 +199,7 @@ function NewGoalForm({ onPick, onClose, onCancel, onCreated }: {
       <FormError error={action.error} fields={['name', 'target']} onRetry={submit} />
       {fields.render(!created)}
       <Actions>
-        <Button label="Cancel" onPress={onCancel} />
+        <Button label="Cancel" disabled={action.busy} onPress={onCancel} />
         <Button label={action.busy ? 'Saving...' : 'Save'} variant="primary" disabled={action.busy} onPress={submit} />
       </Actions>
     </>

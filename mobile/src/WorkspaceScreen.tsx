@@ -30,7 +30,8 @@ export function WorkspaceScreen({ workspace }: { workspace: Workspace }) {
   const removal = useAction()
   const widgets = [...workspace.widgets].sort((a, b) => a.position - b.position)
   const goalIds = [...new Set(widgets.flatMap((w) => (w.content ? [w.content.id] : [])))]
-  const close = () => setSheet(null)
+  // Only the sheet that asked: a slow save must not close one that was opened meanwhile.
+  const close = () => setSheet((open) => (open === sheet ? null : open))
 
   useEffect(() => {
     const missing = goalIds.filter((id) => !(id in amounts))

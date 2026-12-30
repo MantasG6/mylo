@@ -5,8 +5,8 @@ import { colors, radius, useLayout } from './theme'
 import { Banner } from './ui'
 import { useWorkspaces } from './workspaces'
 
-/** The scrolling page of a route, with the banner of a failed Workspaces refresh on top. */
-export function Screen({ children, maxWidth = 1100 }: { children?: ReactNode; maxWidth?: number }) {
+/** The scrolling page of a route, with the banner of a failed Workspaces refresh on top. Its Retry also calls `onRetry`. */
+export function Screen({ children, maxWidth = 1100, onRetry }: { children?: ReactNode; maxWidth?: number; onRetry?: () => void }) {
   const { pad } = useLayout()
   const insets = useSafeAreaInsets()
   const { failed, retry } = useWorkspaces()
@@ -14,7 +14,7 @@ export function Screen({ children, maxWidth = 1100 }: { children?: ReactNode; ma
     <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
       contentContainerStyle={{ padding: pad, paddingTop: pad + insets.top }}>
       <View style={[styles.content, { maxWidth }]}>
-        {failed && <Banner onRetry={retry} />}
+        {failed && <Banner onRetry={() => { retry(); onRetry?.() }} />}
         {children}
       </View>
     </ScrollView>
