@@ -4,7 +4,9 @@ import java.math.BigDecimal;
 
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
 
 /**
@@ -12,7 +14,7 @@ import lombok.Builder;
  * On update, omitted fields keep their current value.
  *
  * @param name Name of the Goal, 1-25 characters. Required on create.
- * @param target Target amount of the Goal: up to 9 integer and 3 decimal digits. Its unit and time span are whatever the user decides. Required on create.
+ * @param target Target amount of the Goal: 0 or more, up to 9 integer and 3 decimal digits. Its unit and time span are whatever the user decides. Required on create.
  */
 @Builder
 public record GoalRequest(
@@ -27,6 +29,7 @@ public record GoalRequest(
     )
     String name,
 
+    @Schema(minimum = "0")
     @NotNull(
         message = "Goal must have a numerical target",
         groups = OnCreate.class
@@ -35,6 +38,10 @@ public record GoalRequest(
         integer = 9,
         fraction = 3,
         message = "Target must be up to 1 billion with 3 decimal places at most",
+        groups = { OnCreate.class, OnUpdate.class }
+    )
+    @PositiveOrZero(
+        message = "Target cannot be negative",
         groups = { OnCreate.class, OnUpdate.class }
     )
     BigDecimal target
