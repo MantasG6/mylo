@@ -3,6 +3,7 @@ package io.github.mantasg6.mylo.domain.goal.progress;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -13,6 +14,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mapstruct.factory.Mappers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -108,10 +111,22 @@ public class ProgressServiceTest {
         assertThat(actual.getMessage()).isEqualTo("Goal with id 1 not found!");
     }
 
-    @Test
-    void updateProgress_shouldDeleteProgressRow_whenAmount0() {
+    @ParameterizedTest
+    @ValueSource(strings = {"0", "0.0", "0.000"})
+    void updateProgress_shouldThrow_whenAmount0AndGoalNotFound(String zero) {
+        ProgressId id = new ProgressId(1L, LocalDate.of(2011, 9, 10));
+        ProgressRequest request = ProgressRequest.builder().amount(new BigDecimal(zero)).build();
+        when(progressRepository.findById(id)).thenReturn(Optional.empty());
+        when(goalRepository.existsById(1L)).thenReturn(false);
+
+        assertThrows(GoalNotFoundException.class, () -> progressService.updateProgress(id, request));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"0", "0.0", "0.000"})
+    void updateProgress_shouldDeleteProgressRow_whenAmount0(String zero) {
         ProgressId id = new ProgressId(1L, LocalDate.of(2009, 4, 23));
-        ProgressRequest request = ProgressRequest.builder().amount(BigDecimal.ZERO).build();
+        ProgressRequest request = ProgressRequest.builder().amount(new BigDecimal(zero)).build();
         Progress progress = new Progress(id);
         progress.setAmount(new BigDecimal("71"));
         when(progressRepository.findById(id)).thenReturn(Optional.of(progress));
@@ -119,6 +134,36 @@ public class ProgressServiceTest {
         ProgressResponse actual = progressService.updateProgress(id, request);
 
         verify(progressRepository).deleteById(id);
-        assertThat(actual.amount()).isEqualTo(BigDecimal.ZERO);
+        verify(progressRepository, never()).save(any());
+        assertThat(actual).isEqualTo(ProgressResponse.builder().amount(BigDecimal.ZERO).build());
+    }
+
+    @Test
+    void updateProgress_shouldDeleteProgressRow_whenAmount0AndLoggedAmountIs0() {
+        ProgressId id = new ProgressId(1L, LocalDate.of(2009, 4, 24));
+        ProgressRequest request = ProgressRequest.builder().amount(BigDecimal.ZERO).build();
+        Progress progress = new Progress(id);
+        progress.setAmount(new BigDecimal("0.000"));
+        when(progressRepository.findById(id)).thenReturn(Optional.of(progress));
+
+        progressService.updateProgress(id, request);
+
+        verify(progressRepository).deleteById(id);
+        verify(progressRepository, never()).save(any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"0", "0.0", "0.000"})
+    void updateProgress_shouldSaveNothing_whenAmount0AndProgressNotFound(String zero) {
+        ProgressId id = new ProgressId(1L, LocalDate.of(2009, 4, 25));
+        ProgressRequest request = ProgressRequest.builder().amount(new BigDecimal(zero)).build();
+        when(progressRepository.findById(id)).thenReturn(Optional.empty());
+        when(goalRepository.existsById(1L)).thenReturn(true);
+
+        ProgressResponse actual = progressService.updateProgress(id, request);
+
+        verify(progressRepository, never()).save(any());
+        verify(progressRepository, never()).deleteById(any());
+        assertThat(actual).isEqualTo(ProgressResponse.builder().amount(BigDecimal.ZERO).build());
     }
 }
