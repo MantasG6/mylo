@@ -94,7 +94,7 @@ Minimum touch target 44x44. Visible focus ring: 2px `--primary` outline, 2px off
 
 UI elements (build only these):
 - **Button**: height 44, padding 0 16, radius 8, 15/600. Variants: primary (filled `--primary`, white text), secondary (white, 1px border), danger (text `--danger`, no fill). Icon button 44x44 for menus.
-- **Input**: height 44, 1px `--border`, radius 8, label above (13, `--muted`), error message below in `--danger`.
+- **Input**: height 44, 1px `--border`, radius 8, label above (13, `--muted`), error message below in `--danger`. A select (the Goal's Period) looks the same.
 - **Widget tile**: `--surface`, 1px border, radius 12, padding 16, min-height 120. Empty Widget and `+ Add Widget`: dashed border, muted text, no fill.
 - **Progress bar**: height 8, track `--border`, fill `--primary` (`--success` when amount >= Target, including Target 0), radius 999, no animation needed.
 - **Sheet**: bottom sheet on mobile (full width, max 90vh), centred dialog max-width 440 on desktop. Also used for confirms.
