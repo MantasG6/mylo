@@ -37,11 +37,11 @@ The amount a Goal aims for: zero or more, never negative, optionally with a Unit
 _Avoid_: Annual target, quota, limit
 
 **Unit**:
-A short label the user writes for what a Target and its Progress count, such as pages or €. Mylo shows it and never converts it.
-_Avoid_: Type, currency
+What a Target and its Progress count, chosen from a fixed list: a currency, times, pages, steps, or a measure of time, distance, weight or volume. It decides how Mylo writes the amounts; Mylo never converts between Units. A Goal without one shows plain numbers.
+_Avoid_: Type, measure, label
 
 **Period**:
-The time span a Target is measured over: a day, a week (Monday to Sunday), a calendar month, a calendar year, or the Goal's lifetime. Without one, Mylo does not interpret the Target's time span.
+The time span a Target is meant for: a day, a week, a month, a year, or the Goal's lifetime. Without one, the time span is whatever the user decides. Progress is always logged and shown per Effective Date, whatever the Period.
 _Avoid_: Duration, deadline, interval
 
 **Progress**:
