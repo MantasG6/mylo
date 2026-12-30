@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api, today, type Goal, type Progress, type Widget, type Workspace } from './api'
+import { api, ApiError, today, type Goal, type Progress, type Widget, type Workspace } from './api'
 import { ConfirmSheet, GoalPicker, LogSheet, NameSheet } from './sheets'
 import { FormError, Menu, useAction } from './ui'
 
@@ -27,10 +27,18 @@ export function WorkspaceScreen({ workspace, onChanged, onSwitch }: {
   useEffect(() => {
     const missing = goalIds.filter((id) => !(id in amounts))
     if (missing.length) page.run(async () => {
-      const results = await Promise.all(missing.map((id) => api<Progress>('GET', `/goals/${id}/progress/${day}`)))
-      const loaded = Object.fromEntries(missing.map((id, i) => [id, results[i].amount]))
+      const results = await Promise.all(missing.map((id) =>
+        api<Progress>('GET', `/goals/${id}/progress/${day}`).catch((e) => {
+          if (e instanceof ApiError && e.status === 404) return null // the Goal was deleted elsewhere
+          throw e
+        })))
+      const loaded = Object.fromEntries(missing.flatMap((id, i) => {
+        const result = results[i]
+        return result ? [[id, result.amount]] : []
+      }))
       setProgress((p) => p.day > day ? p // a newer day started meanwhile
         : { day, amounts: p.day === day ? { ...loaded, ...p.amounts } : loaded }) // amounts saved meanwhile are newer
+      if (results.includes(null)) await onChanged() // its tile becomes an Empty Widget
     })
   }, [goalIds.join(), day])
   useEffect(() => {
