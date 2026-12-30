@@ -5,7 +5,6 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -17,13 +16,12 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-import io.github.mantasg6.mylo.domain.widget.WidgetRequest.OnCreate;
-import io.github.mantasg6.mylo.domain.widget.WidgetRequest.OnUpdate;
 import io.github.mantasg6.mylo.core.openapi.OpenApiResponses;
 import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -79,7 +77,7 @@ public class WidgetController {
     @ApiResponse(responseCode = "409", ref = OpenApiResponses.CONFLICT)
     @PostMapping
     public ResponseEntity<WidgetResponse<?>> createWidget(
-        @RequestBody @Validated(OnCreate.class) WidgetRequest request
+        @RequestBody @Valid WidgetCreateRequest request
     ) {
         WidgetResponse<?> created = widgetService.createWidget(request);
         
@@ -107,7 +105,7 @@ public class WidgetController {
     @PatchMapping("/{id}")
     public ResponseEntity<WidgetResponse<?>> updateWidget(
         @PathVariable Long id,
-        @RequestBody @Validated(OnUpdate.class) WidgetRequest request
+        @RequestBody @Valid WidgetUpdateRequest request
     ) {
         return ResponseEntity.ok(widgetService.updateWidget(id, request));
     }

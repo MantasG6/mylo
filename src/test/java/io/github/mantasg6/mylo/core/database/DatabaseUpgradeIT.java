@@ -17,7 +17,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.utility.MountableFile;
 
-import io.github.mantasg6.mylo.domain.goal.GoalRequest;
+
+import io.github.mantasg6.mylo.domain.goal.GoalCreateRequest;
 import io.github.mantasg6.mylo.domain.goal.GoalResponse;
 import io.github.mantasg6.mylo.domain.goal.GoalService;
 import io.github.mantasg6.mylo.domain.goal.progress.ProgressId;
@@ -78,7 +79,10 @@ public class DatabaseUpgradeIT {
 
     @Test
     void createGoal_shouldSaveTarget_whenTargetAlmostTooBig() {
-        Long id = goalService.createGoal(new GoalRequest("Big Goal", MAX_AMOUNT)).id();
+        Long id = goalService.createGoal(GoalCreateRequest.builder()
+                .name("Big Goal")
+                .target(MAX_AMOUNT)
+                .build()).id();
 
         assertThat(goalService.getGoalById(id).target()).isEqualTo(MAX_AMOUNT);
     }

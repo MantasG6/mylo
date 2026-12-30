@@ -8,8 +8,6 @@ import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import io.github.mantasg6.mylo.domain.goal.GoalRequest;
-import io.github.mantasg6.mylo.domain.widget.WidgetRequest;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.ExternalDocumentation;
 import io.swagger.v3.oas.models.OpenAPI;
@@ -32,17 +30,6 @@ public class OpenApiConfig {
     private static final String PROBLEM_JSON = "application/problem+json";
     private static final String PROBLEM_DETAIL = "ProblemDetail";
     private static final String VALIDATION_PROBLEM_DETAIL = "ValidationProblemDetail";
-
-    /**
-     * Request DTOs shared by create (POST) and update (PATCH) operations.
-     * springdoc ignores validation groups and would mark create-only fields as required for both,
-     * so their schemas list no required fields and each field's description says when it is required.
-     * Remove once the DTOs are split (https://github.com/MantasG6/mylo/issues/2).
-     */
-    private static final List<Class<?>> SHARED_CREATE_UPDATE_REQUESTS = List.of(
-            GoalRequest.class,
-            WidgetRequest.class
-    );
 
     /**
      * Base OpenAPI document: API information and the reusable error responses.
@@ -89,13 +76,6 @@ public class OpenApiConfig {
     @Bean
     public OpenApiCustomizer myloSchemaCustomizer() {
         return openApi -> {
-            Map<String, Schema> schemas = openApi.getComponents().getSchemas();
-            SHARED_CREATE_UPDATE_REQUESTS.forEach(type -> {
-                Schema<?> schema = schemas.get(type.getSimpleName());
-                if (schema != null) {
-                    schema.setRequired(null);
-                }
-            });
             WidgetResponseSchemas.apply(openApi);
             JavadocDescriptions.apply(openApi);
         };

@@ -73,7 +73,7 @@ public class WidgetService {
      * @throws WidgetPositionException if position in the request is already taken.
      */
     @Transactional
-    public WidgetResponse<?> createWidget(WidgetRequest request) {
+    public WidgetResponse<?> createWidget(WidgetCreateRequest request) {
         Workspace workspace = workspaceRepository.findById(request.workspaceId())
                 .orElseThrow(() -> new WorkspaceNotFoundException(request.workspaceId()));
         Widget widget = widgetRequestMapper.toEntity(request);
@@ -103,7 +103,7 @@ public class WidgetService {
      * @throws WidgetPositionException if the Widget moves to a position already taken by another Widget.
      */
     @Transactional
-    public WidgetResponse<?> updateWidget(Long id, WidgetRequest request) {
+    public WidgetResponse<?> updateWidget(Long id, WidgetUpdateRequest request) {
         // Retrieve required entities.
         Widget widget = widgetRepository.findById(id)
                 .orElseThrow(() -> new WidgetNotFoundException(id));

@@ -37,7 +37,7 @@ public class GoalServiceTest {
     void updateGoal_shouldUpdateTarget_whenTargetGiven() {
         when(goalRepository.findById(1L)).thenReturn(Optional.of(goal("Run", "10")));
 
-        GoalResponse actual = goalService.updateGoal(1L, GoalRequest.builder().target(new BigDecimal("7")).build());
+        GoalResponse actual = goalService.updateGoal(1L, GoalUpdateRequest.builder().target(new BigDecimal("7")).build());
 
         assertThat(actual.name()).isEqualTo("Run");
         assertThat(actual.target()).isEqualByComparingTo("7");
@@ -47,7 +47,7 @@ public class GoalServiceTest {
     void updateGoal_shouldKeepTarget_whenOnlyNameGiven() {
         when(goalRepository.findById(1L)).thenReturn(Optional.of(goal("Run", "10")));
 
-        GoalResponse actual = goalService.updateGoal(1L, GoalRequest.builder().name("Walk").build());
+        GoalResponse actual = goalService.updateGoal(1L, GoalUpdateRequest.builder().name("Walk").build());
 
         assertThat(actual.name()).isEqualTo("Walk");
         assertThat(actual.target()).isEqualByComparingTo("10");

@@ -12,7 +12,7 @@ import org.mapstruct.MappingConstants;
 public interface WidgetRequestMapper {
 
     /**
-     * Convert Widget Request DTO to Entity.
+     * Convert Widget Create Request DTO to Entity.
      *
      * @param request Request to convert.
      */
@@ -21,5 +21,5 @@ public interface WidgetRequestMapper {
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
     @Mapping(target = "workspace", ignore = true)
-    Widget toEntity(WidgetRequest request);
+    Widget toEntity(WidgetCreateRequest request);
 }
