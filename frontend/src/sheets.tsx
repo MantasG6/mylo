@@ -42,7 +42,7 @@ export function LogSheet({ goal, onClose, onSaved }: {
         <FormError error={save.error} fields={['amount', 'effectiveDate']} onRetry={save.retry} />
         <Field label="Effective Date" name="effectiveDate" type="date" required max={today()}
           value={date} onChange={(e) => { touched.current = false; setDate(e.target.value) }} error={save.error} />
-        <Field label="Amount" name="amount" type="number" step="0.001" required data-autofocus
+        <Field label="Amount" name="amount" type="number" min="0" step="0.001" required data-autofocus
           value={amount} onChange={(e) => { touched.current = true; setAmount(e.target.value) }} error={save.error} />
         <p className="hint">Replaces the amount for this day. 0 clears it.</p>
         <Actions busy={save.busy} disabled={load.busy} onCancel={onClose} />
@@ -56,7 +56,7 @@ function GoalFields({ goal, error }: { goal?: Goal; error: ReturnType<typeof use
   return (
     <>
       <Field label="Name" name="name" required maxLength={25} defaultValue={goal?.name} error={error} autoFocus data-autofocus />
-      <Field label="Target" name="target" type="number" step="0.001" required defaultValue={goal?.target} error={error} />
+      <Field label="Target" name="target" type="number" min="0" step="0.001" required defaultValue={goal?.target} error={error} />
     </>
   )
 }
