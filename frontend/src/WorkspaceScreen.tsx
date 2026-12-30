@@ -29,16 +29,16 @@ export function WorkspaceScreen({ workspace, onChanged, onSwitch }: {
   const [pastLog, setPastLog] = useState<{ goalId: number; text: string } | null>(null) // feedback for ~3s
   const load = useAction() // amounts
   const removal = useAction()
-  const failed = removal.error ? removal : load // shown above the grid
   const widgets = [...workspace.widgets].sort((a, b) => a.position - b.position)
   const pathList = [...new Set(widgets.flatMap((w) => (w.content ? [amountPath(w.content, day)] : [])))].join(' ')
   const close = () => setSheet(null)
 
-  // Loads every amount that is missing or out of date. The latest run covers them all, so its error and Retry do too.
+  // Loads every amount that is missing or out of date. The latest run covers them all, so its error and Retry do too;
+  // with nothing missing it sends nothing and clears an error whose tile is gone.
   useEffect(() => {
     const paths = pathList ? pathList.split(' ') : []
     const missing = () => paths.filter((path) => !requests.current.get(path)?.done)
-    if (missing().length) load.run(async () => {
+    load.run(async () => {
       const found = await Promise.all(missing().map(loadAmount))
       if (found.includes(false)) await onChanged() // its tile becomes an Empty Widget
     })
@@ -103,7 +103,9 @@ export function WorkspaceScreen({ workspace, onChanged, onSwitch }: {
           ['Delete Workspace', () => setSheet({ kind: 'delete' }), true],
         ]} />
       </header>
-      <FormError error={failed.error} fields={[]} onRetry={failed.retry} />
+      {/* Separate, so a failed removal never hides a failed amount, and each Retry repeats only its own request. */}
+      <FormError error={removal.error} fields={[]} onRetry={removal.retry} />
+      <FormError error={load.error} fields={[]} onRetry={load.retry} />
 
       <div className="grid">
         {widgets.map((w) => {
