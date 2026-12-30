@@ -14,8 +14,8 @@ import lombok.Builder;
  *
  * @param name Name of the Goal, 1-25 characters.
  * @param target Target amount of the Goal: 0 or more, up to 9 integer and 3 decimal digits.
- * @param targetUnit Unit of the Target, e.g. {@code pages}: up to 10 characters. Omitted or blank means no Unit.
- * @param targetPeriod Period the Target is measured over. Defaults to {@code NONE}: the time span is whatever the user decides.
+ * @param targetUnit Unit of the Target. Defaults to {@code NONE}: amounts are plain numbers.
+ * @param targetPeriod Period the Target is meant for. Defaults to {@code NONE}: the time span is whatever the user decides.
  */
 @Builder
 public record GoalCreateRequest(
@@ -42,11 +42,7 @@ public record GoalCreateRequest(
     )
     BigDecimal target,
 
-    @Size(
-        max = 10,
-        message = "Unit must be 10 characters or fewer"
-    )
-    String targetUnit,
+    TargetUnit targetUnit,
 
     TargetPeriod targetPeriod
 ) {}

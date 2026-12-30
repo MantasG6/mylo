@@ -524,8 +524,8 @@ components:
           minimum: 0
         targetPeriod:
           type: string
-          description: "Period the Target is measured over. Defaults to `NONE`: the\
-            \ time span is whatever the user decides."
+          description: "Period the Target is meant for. Defaults to `NONE`: the time\
+            \ span is whatever the user decides."
           enum:
           - NONE
           - DAY
@@ -535,10 +535,21 @@ components:
           - LIFETIME
         targetUnit:
           type: string
-          description: "Unit of the Target, e.g. `pages`: up to 10 characters. Omitted\
-            \ or blank means no Unit."
-          maxLength: 10
-          minLength: 0
+          description: "Unit of the Target. Defaults to `NONE`: amounts are plain\
+            \ numbers."
+          enum:
+          - NONE
+          - EUR
+          - USD
+          - GBP
+          - TIMES
+          - PAGES
+          - STEPS
+          - MINUTES
+          - HOURS
+          - KILOMETERS
+          - KILOGRAMS
+          - LITERS
       required:
       - name
       - target
@@ -563,8 +574,8 @@ components:
           description: Target amount of the Goal.
         targetPeriod:
           type: string
-          description: Period the Target is measured over; `NONE` when the time span
-            is whatever the user decides.
+          description: Period the Target is meant for; `NONE` when the time span is
+            whatever the user decides.
           enum:
           - NONE
           - DAY
@@ -574,7 +585,20 @@ components:
           - LIFETIME
         targetUnit:
           type: string
-          description: "Unit of the Target, e.g. `pages`; null when the Goal has none."
+          description: Unit of the Target; `NONE` when amounts are plain numbers.
+          enum:
+          - NONE
+          - EUR
+          - USD
+          - GBP
+          - TIMES
+          - PAGES
+          - STEPS
+          - MINUTES
+          - HOURS
+          - KILOMETERS
+          - KILOGRAMS
+          - LITERS
         updatedAt:
           type: string
           format: date-time
@@ -597,7 +621,7 @@ components:
           minimum: 0
         targetPeriod:
           type: string
-          description: New Period the Target is measured over. `NONE` clears it.
+          description: New Period the Target is meant for. `NONE` clears it.
           enum:
           - NONE
           - DAY
@@ -607,10 +631,20 @@ components:
           - LIFETIME
         targetUnit:
           type: string
-          description: "New Unit of the Target, e.g. `pages`: up to 10 characters.\
-            \ An empty Unit clears it."
-          maxLength: 10
-          minLength: 0
+          description: New Unit of the Target. `NONE` clears it. Amounts are not converted.
+          enum:
+          - NONE
+          - EUR
+          - USD
+          - GBP
+          - TIMES
+          - PAGES
+          - STEPS
+          - MINUTES
+          - HOURS
+          - KILOMETERS
+          - KILOGRAMS
+          - LITERS
     GoalWidgetResponse:
       type: object
       description: "A Widget of type `GOAL`, showing a GoalResponse."

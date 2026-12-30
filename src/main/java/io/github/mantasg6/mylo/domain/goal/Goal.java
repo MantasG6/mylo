@@ -29,8 +29,11 @@ public class Goal extends BaseEntity {
     @Column(precision = 12, scale = 3, nullable = false)
     private BigDecimal target;
 
-    @Column(length = 10)
-    private String targetUnit;
+    // A String, because Hibernate gives an enum column a check constraint that ddl-auto: update
+    // never extends: saving a Unit added later would fail.
+    @Column(length = 20, nullable = false)
+    @ColumnDefault("'NONE'")
+    private String targetUnit = TargetUnit.NONE.name();
 
     // the database default fills the column for Goals created before it existed
     @Column(nullable = false)
@@ -38,12 +41,11 @@ public class Goal extends BaseEntity {
     @Enumerated(EnumType.STRING)
     private TargetPeriod targetPeriod = TargetPeriod.NONE;
 
-    /**
-     * Sets the Unit of the Target without surrounding whitespace.
-     *
-     * @param targetUnit Unit to set; null or blank for none.
-     */
-    public void setTargetUnit(String targetUnit) {
-        this.targetUnit = targetUnit == null || targetUnit.isBlank() ? null : targetUnit.strip();
+    public TargetUnit getTargetUnit() {
+        return TargetUnit.valueOf(targetUnit);
+    }
+
+    public void setTargetUnit(TargetUnit targetUnit) {
+        this.targetUnit = targetUnit.name();
     }
 }

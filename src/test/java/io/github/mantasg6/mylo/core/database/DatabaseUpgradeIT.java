@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
@@ -22,6 +23,7 @@ import io.github.mantasg6.mylo.domain.goal.GoalCreateRequest;
 import io.github.mantasg6.mylo.domain.goal.GoalResponse;
 import io.github.mantasg6.mylo.domain.goal.GoalService;
 import io.github.mantasg6.mylo.domain.goal.TargetPeriod;
+import io.github.mantasg6.mylo.domain.goal.TargetUnit;
 import io.github.mantasg6.mylo.domain.goal.progress.ProgressId;
 import io.github.mantasg6.mylo.domain.goal.progress.ProgressRequest;
 import io.github.mantasg6.mylo.domain.goal.progress.ProgressService;
@@ -71,7 +73,7 @@ public class DatabaseUpgradeIT {
                 .id(OLD_GOAL_ID)
                 .name("Old Goal")
                 .target(new BigDecimal("999999.999"))
-                .targetUnit(null)
+                .targetUnit(TargetUnit.NONE)
                 .targetPeriod(TargetPeriod.NONE)
                 .createdAt(Instant.parse("2024-01-01T10:00:00Z"))
                 .updatedAt(Instant.parse("2024-01-02T10:00:00Z"))
@@ -88,6 +90,34 @@ public class DatabaseUpgradeIT {
                 .build()).id();
 
         assertThat(goalService.getGoalById(id).target()).isEqualTo(MAX_AMOUNT);
+    }
+
+    @Test
+    void createGoal_shouldSaveUnitAndPeriod_whenColumnsAddedByUpgrade() {
+        Long id = goalService.createGoal(GoalCreateRequest.builder()
+                .name("Sleep")
+                .target(new BigDecimal("56"))
+                .targetUnit(TargetUnit.HOURS)
+                .targetPeriod(TargetPeriod.WEEK)
+                .build()).id();
+
+        GoalResponse actual = goalService.getGoalById(id);
+
+        assertThat(actual.targetUnit()).isEqualTo(TargetUnit.HOURS);
+        assertThat(actual.targetPeriod()).isEqualTo(TargetPeriod.WEEK);
+    }
+
+    @Test
+    void startup_shouldNotLimitUnitsInDatabase() {
+        List<String> checks = jdbcTemplate.queryForList("""
+                select pg_get_constraintdef(oid) from pg_constraint
+                where conrelid = 'goals'::regclass and contype = 'c'
+                """, String.class);
+
+        // the Period is a plain enum column, so its constraint shows that the query finds them
+        assertThat(checks)
+                .anyMatch(check -> check.contains("target_period"))
+                .noneMatch(check -> check.contains("target_unit"));
     }
 
     @Test
