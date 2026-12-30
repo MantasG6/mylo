@@ -210,4 +210,21 @@ public class GlobalExceptionHandler {
     public ProblemDetail handleResourceConflict(ResourceConflictException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
     }
+
+    /**
+     * Generic exception handler for all request fields rejected by the application logic.
+     *
+     * @param ex Exception naming the rejected field.
+     * @return Problem details response extended with the validation error map and a result code of 400.
+     */
+    @ExceptionHandler(InvalidRequestException.class)
+    public ValidationProblemDetail handleInvalidRequest(InvalidRequestException ex) {
+        ValidationProblemDetail problemDetail = new ValidationProblemDetail(HttpStatus.BAD_REQUEST.value());
+        problemDetail.setTitle(HttpStatus.BAD_REQUEST.getReasonPhrase());
+        problemDetail.setDetail(VALIDATION_FAILED);
+
+        problemDetail.setErrors(Map.of(ex.getField(), List.of(ex.getMessage())));
+
+        return problemDetail;
+    }
 }

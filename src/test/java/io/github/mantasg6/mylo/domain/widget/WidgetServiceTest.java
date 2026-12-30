@@ -167,23 +167,73 @@ public class WidgetServiceTest {
     }
 
     @Test
-    void updateWidget_shouldThrow_whenTypeInRequest() {
+    void updateWidget_shouldThrow_whenTypeChanged() {
         WidgetRequest request = WidgetRequest.builder()
                 .type(WidgetType.GOAL).build();
         Workspace workspace = new Workspace();
         workspace.setId(11L);
+        // WidgetType has a single value, so the null type of this Widget stands in for "any other type".
         Widget widget = new Widget();
         widget.setId(1L);
         workspace.addWidget(widget);
         when(widgetRepository.findById(1L)).thenReturn(Optional.of(widget));
-        when(workspaceRepository.findById(11L)).thenReturn(Optional.of(workspace));
 
-        UnsupportedOperationException actual = assertThrows(
-            UnsupportedOperationException.class,
-            () -> widgetService.updateWidget(1L, request)
+        WidgetTypeChangeException actual = assertThrows(
+                WidgetTypeChangeException.class,
+                () -> widgetService.updateWidget(1L, request)
         );
 
-        assertThat(actual.getMessage()).isEqualTo("Type update is not implemented yet");
+        assertThat(actual.getField()).isEqualTo("type");
+        assertThat(actual.getMessage()).isEqualTo("Widget type cannot be changed");
+        verify(widgetRepository, never()).save(any(Widget.class));
+    }
+
+    @Test
+    void updateWidget_shouldMoveWidget_whenSameTypeAndNewPosition() {
+        WidgetRequest request = WidgetRequest.builder()
+                .type(WidgetType.GOAL)
+                .position(2)
+                .build();
+        Workspace workspace = new Workspace();
+        workspace.setId(11L);
+        Widget widget = new Widget(null, 1, WidgetType.GOAL);
+        widget.setId(1L);
+        workspace.addWidget(widget);
+        when(widgetRepository.findById(1L)).thenReturn(Optional.of(widget));
+        when(workspaceRepository.findById(11L)).thenReturn(Optional.of(workspace));
+        when(widgetRepository.save(widget)).thenReturn(widget);
+        when(goalWidgetContentHandler.loadContent(widget))
+                .thenAnswer(invocation -> widgetContentMapper.toDto(widget, null));
+
+        WidgetResponse<?> actual = widgetService.updateWidget(1L, request);
+
+        verify(widgetRepository).save(widget);
+        assertThat(actual.id()).isEqualTo(1L);
+        assertThat(actual.workspaceId()).isEqualTo(11L);
+        assertThat(actual.position()).isEqualTo(2);
+        assertThat(actual.type()).isEqualTo(WidgetType.GOAL);
+    }
+
+    @Test
+    void updateWidget_shouldChangeNothing_whenOnlySameType() {
+        WidgetRequest request = WidgetRequest.builder()
+                .type(WidgetType.GOAL).build();
+        Workspace workspace = new Workspace();
+        workspace.setId(11L);
+        Widget widget = new Widget(null, 1, WidgetType.GOAL);
+        widget.setId(1L);
+        workspace.addWidget(widget);
+        when(widgetRepository.findById(1L)).thenReturn(Optional.of(widget));
+        when(workspaceRepository.findById(11L)).thenReturn(Optional.of(workspace));
+        when(widgetRepository.save(widget)).thenReturn(widget);
+        when(goalWidgetContentHandler.loadContent(widget))
+                .thenAnswer(invocation -> widgetContentMapper.toDto(widget, null));
+
+        WidgetResponse<?> actual = widgetService.updateWidget(1L, request);
+
+        assertThat(actual.workspaceId()).isEqualTo(11L);
+        assertThat(actual.position()).isEqualTo(1);
+        assertThat(actual.type()).isEqualTo(WidgetType.GOAL);
     }
 
     @Test
