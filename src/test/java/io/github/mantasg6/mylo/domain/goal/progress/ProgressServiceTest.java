@@ -41,11 +41,26 @@ public class ProgressServiceTest {
     void getProgress_shouldReturnAmount0_whenProgressNotFound() {
         ProgressId id = new ProgressId(1L, LocalDate.of(2000, 3, 2));
         when(progressRepository.findById(id)).thenReturn(Optional.empty());
+        when(goalRepository.existsById(1L)).thenReturn(true);
 
         ProgressResponse actual = progressService.getProgress(id);
 
         assertThat(actual.id()).isNull();
         assertThat(actual.amount()).isEqualTo(BigDecimal.ZERO);
+    }
+
+    @Test
+    void getProgress_shouldThrow_whenGoalNotFound() {
+        ProgressId id = new ProgressId(1L, LocalDate.of(2000, 3, 2));
+        when(progressRepository.findById(id)).thenReturn(Optional.empty());
+        when(goalRepository.existsById(1L)).thenReturn(false);
+
+        GoalNotFoundException actual = assertThrows(
+                GoalNotFoundException.class,
+                () -> progressService.getProgress(id)
+        );
+
+        assertThat(actual.getMessage()).isEqualTo("Goal with id 1 not found!");
     }
 
     @Test

@@ -23,15 +23,20 @@ public class ProgressService {
 
     /**
      * Get goal progress for a single provided effective date.
-     * If progress for provided goal and day doesn't exist, returns result with amount 0.
+     * If nothing is logged for the provided day of an existing goal, returns result with amount 0.
      *
      * @param id Goal id and effective date.
      * @return Progress Response with amount of progress made in that day.
+     * @throws GoalNotFoundException if Goal with provided goalId not found.
      */
     public ProgressResponse getProgress(ProgressId id) {
         Progress progress = progressRepository.findById(id).orElse(null);
         
         if (progress == null) {
+            // If goal also doesn't exist, throw
+            if (!goalRepository.existsById(id.goalId())) {
+                throw new GoalNotFoundException(id.goalId());
+            }
             return ProgressResponse.builder().amount(BigDecimal.ZERO).build();
         }
 
