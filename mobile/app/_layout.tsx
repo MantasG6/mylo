@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
   sidebarBody: { gap: 4, paddingHorizontal: 12, paddingBottom: 24 },
   sidebarTitle: { fontSize: 13, lineHeight: 18, color: colors.muted, paddingHorizontal: 12, paddingBottom: 4 },
   divider: { height: 1, backgroundColor: colors.border, marginVertical: 12 },
-  link: { minHeight: touch, justifyContent: 'center', paddingHorizontal: 12, borderRadius: radius.control },
+  link: { minHeight: touch, justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 4, borderRadius: radius.control },
   linkHover: { backgroundColor: colors.bg },
   linkActive: { backgroundColor: colors.primarySoft },
   activeText: { color: colors.primary },

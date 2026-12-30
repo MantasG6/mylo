@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
   muted: { color: colors.muted },
   danger: { color: colors.danger },
   strong: { fontWeight: '600' },
-  grow: { flex: 1 },
+  grow: { flex: 1, minWidth: 0 },
   button: {
     minHeight: touch,
     paddingHorizontal: 16,

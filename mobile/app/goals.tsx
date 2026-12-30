@@ -68,6 +68,6 @@ const styles = StyleSheet.create({
   empty: { alignItems: 'center', gap: 16, marginVertical: 32 },
   list: { gap: 8 },
   item: { flexDirection: 'row', gap: 8 },
-  grow: { flex: 1 },
+  grow: { flex: 1, minWidth: 0 },
   log: { minHeight: 56 },
 })

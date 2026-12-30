@@ -154,7 +154,7 @@ export function GoalPicker({ onClose, onPick }: { onClose: () => void; onPick: (
           {goals.map((g) => (
             <View role="listitem" key={g.id}>
               <Row disabled={action.busy} onPress={() => pick(g)}>
-                <T style={{ flex: 1 }}>{g.name}</T><T muted>{g.target}</T>
+                <T style={{ flex: 1, minWidth: 0 }}>{g.name}</T><T muted>{g.target}</T>
               </Row>
             </View>
           ))}

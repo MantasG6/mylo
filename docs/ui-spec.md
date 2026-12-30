@@ -124,3 +124,18 @@ Tile order is always Position order, left to right, top to bottom.
 - Accounts, login, multi-user, sync, offline mode, PWA install, notifications.
 - Dark theme, theming, i18n, custom fonts, animations.
 - Backend changes (including CORS) - use the Vite proxy.
+
+## 8. Expo app
+`mobile/` is the same UI as an Expo (React Native) app for Android, iOS and the web; it will replace `frontend/`
+([ADR 0002](adr/0002-expo-replaces-the-web-frontend.md)). Sections 2 to 6 apply to it, except for what is listed here.
+Screenshots: [phone](screenshots/expo-phone-workspace.png), [desktop](screenshots/expo-desktop-workspace.png).
+
+- **Routes**: paths instead of hashes: `/`, `/w/:id`, `/goals`. Anything else goes to `/`, which leads to the first Workspace or asks for one. The browser's Back and Android's Back both return to the previous route.
+- **Design tokens**: the values of section 3 are in `mobile/src/theme.ts`, together with the two breakpoints. Dashed borders use `#C9C9C2`.
+- **Menus**: the kebab opens a sheet with one row per action and `Cancel`, not a popover. Its title is the Workspace or Goal name ("Empty Widget" without one). The Workspace switcher has a `Cancel` button too.
+- **Sheets**: a screen shows one sheet at a time. When one leads to another (menu to Rename, edit to delete), the content is swapped. Escape, Android's Back and a tap outside close it, and focus returns to the button that opened it. From "Delete Goal" they lead back to Edit Goal.
+- **Focus**: a sheet focuses its first field; the Log sheet focuses Amount. Without a field it is the first action, or `Cancel` in a delete question and the Goal picker.
+- **Effective Date**: the platform's own date picker on Android and iOS, a date input on the web. The maximum is today.
+- **Checks before sending**, shown under the field: a name is required (Goal 25 characters, Workspace 20); a number is required, 0 or more, with at most 3 decimals. A comma works as the decimal separator.
+- **Errors**: a Position that is already taken shows "That Position is taken - try again", and the app fetches the Widgets so the next try uses a free Position. A 404 while loading today's Progress means the Goal was deleted elsewhere: the Workspaces are fetched again so its tile becomes an Empty Widget, and the other tiles keep their amounts. `Retry` on a form sends what the form shows now.
+- **Day change**: today is checked every minute and when the app comes to the front.
