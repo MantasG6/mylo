@@ -37,5 +37,31 @@ npm run dev     # http://localhost:5173
 npm run build   # type check + build into target/classes/static
 ```
 
+## Mobile app (Expo)
+[`mobile/`](mobile) holds the Expo (React Native) app for Android, iOS and the web. It has the same screens as `frontend/`
+and will replace it (see [ADR 0002](docs/adr/0002-expo-replaces-the-web-frontend.md)). Until then the jar keeps serving `frontend/`.
+
+Run the backend on `:8080` and allow the Expo web page to call it, then start the app:
+
+```bash
+MYLO_CORS_ALLOWED_ORIGINS=http://localhost:8081 ./mvnw spring-boot:run
+
+cd mobile
+npm ci
+npm start           # press w for the web, or scan the code with a phone
+npm run build       # type check + web export into mobile/dist
+```
+
+| Setting | Where | What it does |
+|---|---|---|
+| `MYLO_CORS_ALLOWED_ORIGINS` | backend | Comma-separated web addresses that may call the API from another origin. Empty by default. Native apps don't need it. |
+| `EXPO_PUBLIC_API_URL` | `mobile/` | Address of the API. Optional in development and when the web app is served from the API's own address. Required for store or test builds, with `https`. |
+
+To make installable builds with EAS, once:
+
+1. Create an account at [expo.dev](https://expo.dev), then run `npx eas-cli login` and `npx eas-cli init` in `mobile/`.
+2. Host the API on `https` and set `EXPO_PUBLIC_API_URL` for the `preview` and `production` environments in EAS.
+3. Run `npx eas-cli build --profile preview`. Android gives an installable APK and iOS a simulator build. Builds for real iPhones need a paid Apple Developer account.
+
 ## Agent team
 A team of Claude Code agents works through the issues in cloud sessions and opens pull requests. See [docs/agent-team.md](docs/agent-team.md).
