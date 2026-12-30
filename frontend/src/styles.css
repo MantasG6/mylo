@@ -160,7 +160,7 @@ li.placeholder { height: 56px; border-radius: 8px; }
 }
 .row.active { background: var(--primary-soft); }
 .row > span { overflow-wrap: anywhere; }
-.row > span:first-child { flex: 1; }
+.row > span:first-child { flex: 1; min-width: 40%; }
 @media (hover: hover) { .row:hover:not(:disabled):not(.active) { background: var(--bg); } }
 .goal-row { display: flex; gap: 8px; align-items: center; }
 .goal-row .secondary { min-height: 56px; }
