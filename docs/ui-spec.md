@@ -114,7 +114,7 @@ Tile order is always Position order, left to right, top to bottom.
 ## 6. Empty / loading / error states
 - **Loading**: first load shows grey placeholder tiles (no spinners, no animation). Until today's Progress loads, a tile shows "Today: – / Target" with an empty bar. Buttons show "Saving..." and are disabled while a request runs.
 - **Empty**: no Workspaces -> centred "Create your first Workspace" with name input + button. Empty Workspace -> only the `+ Add Widget` tile with hint "Add a Goal to keep yourself accountable". No Goals -> "No Goals yet" + `New Goal`.
-- **Errors**: 400 -> show the `errors` map under the matching inputs, else `detail` above the form. 404/409 -> `detail` in the sheet (409: "That Position is taken - refresh and try again"). Network/5xx -> banner "Can't reach Mylo" + `Retry`. Never lose what the user typed on error.
+- **Errors**: 400 -> show the `errors` map under the matching inputs, else `detail` above the form. 404/409 -> `detail` in the sheet (409: "That Position is taken - refresh and try again"). A 404 while loading today's Progress means the Goal was deleted elsewhere: re-fetch the Workspaces so its tile becomes an Empty Widget; the other tiles keep their amounts. Network/5xx -> banner "Can't reach Mylo" + `Retry`. Never lose what the user typed on error.
 
 ## 7. Out of scope (MVP)
 - Streaks and Pomodoro timer (no API yet).
