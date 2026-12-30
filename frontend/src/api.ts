@@ -1,9 +1,11 @@
 // Types and fetch helper for the Mylo API (docs/openapi.yaml).
 
-export type Goal = { id: number; name: string; target: number }
+export type TargetPeriod = 'NONE' | 'DAY' | 'WEEK' | 'MONTH' | 'YEAR' | 'LIFETIME'
+export type Goal = { id: number; name: string; target: number; targetUnit: string | null; targetPeriod: TargetPeriod }
 export type Widget = { id: number; type: 'GOAL'; workspaceId: number; position: number; content: Goal | null }
 export type Workspace = { id: number; name: string; widgets: Widget[] }
 export type Progress = { amount: number; id: object | null } // id is null when nothing is logged
+export type ProgressTotal = { amount: number; from: string | null; to: string | null } // both null for LIFETIME
 
 /** status 0 = network error. `errors` maps field names to messages (400 only). */
 export class ApiError extends Error {

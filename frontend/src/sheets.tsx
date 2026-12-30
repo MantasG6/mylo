@@ -1,7 +1,8 @@
 // Sheets used by more than one screen.
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, today, type Goal, type Progress } from './api'
-import { Actions, Field, FormError, Sheet, useAction } from './ui'
+import { PERIODS, targetText } from './target'
+import { Actions, Field, FormError, SelectField, Sheet, useAction } from './ui'
 
 const submit = (fn: () => void) => (e: FormEvent) => { e.preventDefault(); fn() }
 
@@ -42,7 +43,7 @@ export function LogSheet({ goal, onClose, onSaved }: {
         <FormError error={save.error} fields={['amount', 'effectiveDate']} onRetry={save.retry} />
         <Field label="Effective Date" name="effectiveDate" type="date" required max={today()}
           value={date} onChange={(e) => { touched.current = false; setDate(e.target.value) }} error={save.error} />
-        <Field label="Amount" name="amount" type="number" min="0" step="0.001" required data-autofocus
+        <Field label={goal.targetUnit ? `Amount (${goal.targetUnit})` : 'Amount'} name="amount" type="number" min="0" step="0.001" required data-autofocus
           value={amount} onChange={(e) => { touched.current = true; setAmount(e.target.value) }} error={save.error} />
         <p className="hint">Replaces the amount for this day. 0 clears it.</p>
         <Actions busy={save.busy} disabled={load.busy} onCancel={onClose} />
@@ -51,19 +52,29 @@ export function LogSheet({ goal, onClose, onSaved }: {
   )
 }
 
-/** Name + Target inputs, shared by the Goal sheet and the Goal picker. */
+const GOAL_FIELDS = ['name', 'target', 'targetUnit', 'targetPeriod']
+
+/** Name, Target, Unit and Period inputs, shared by the Goal sheet and the Goal picker. */
 function GoalFields({ goal, error }: { goal?: Goal; error: ReturnType<typeof useAction>['error'] }) {
   return (
     <>
       <Field label="Name" name="name" required maxLength={25} defaultValue={goal?.name} error={error} autoFocus data-autofocus />
       <Field label="Target" name="target" type="number" min="0" step="0.001" required defaultValue={goal?.target} error={error} />
+      <Field label="Unit (optional)" name="targetUnit" maxLength={10} placeholder="pages" defaultValue={goal?.targetUnit ?? ''} error={error} />
+      <SelectField label="Period" name="targetPeriod" defaultValue={goal?.targetPeriod ?? 'NONE'} error={error}
+        options={Object.entries(PERIODS).map(([value, { name }]) => [value, name])} />
     </>
   )
 }
 
 const goalFromForm = (form: HTMLFormElement) => {
   const data = new FormData(form)
-  return { name: String(data.get('name')), target: Number(data.get('target')) }
+  return {
+    name: String(data.get('name')),
+    target: Number(data.get('target')),
+    targetUnit: String(data.get('targetUnit')), // '' clears it
+    targetPeriod: String(data.get('targetPeriod')),
+  }
 }
 
 /** Create a Goal, or edit / delete an existing one. */
@@ -89,7 +100,7 @@ export function GoalSheet({ goal, onClose, onChanged }: { goal?: Goal; onClose: 
           done()
         })
       }}>
-        <FormError error={action.error} fields={['name', 'target']} onRetry={action.retry} />
+        <FormError error={action.error} fields={GOAL_FIELDS} onRetry={action.retry} />
         <GoalFields goal={goal} error={action.error} />
         <Actions busy={action.busy} onCancel={onClose} />
         {goal && <button type="button" className="danger" onClick={() => setConfirming(true)}>Delete Goal</button>}
@@ -125,7 +136,7 @@ export function GoalPicker({ title, onClose, onPick }: { title: string; onClose:
             onClose()
           })
         }}>
-          <FormError error={action.error} fields={['name', 'target']} onRetry={action.retry} />
+          <FormError error={action.error} fields={GOAL_FIELDS} onRetry={action.retry} />
           <GoalFields error={action.error} />
           <Actions busy={action.busy} onCancel={() => setCreating(false)} />
         </form>
@@ -136,7 +147,7 @@ export function GoalPicker({ title, onClose, onPick }: { title: string; onClose:
             {goals?.map((g) => (
               <li key={g.id}>
                 <button className="row" disabled={action.busy} onClick={() => pick(g)}>
-                  <span>{g.name}</span><span className="muted num">{g.target}</span>
+                  <span>{g.name}</span><span className="muted num">{targetText(g)}</span>
                 </button>
               </li>
             ))}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, type Goal } from './api'
 import { GoalSheet, LogSheet } from './sheets'
+import { targetText } from './target'
 import { FormError, useAction } from './ui'
 
 export function GoalsScreen({ onChanged }: { onChanged: () => void }) {
@@ -25,7 +26,7 @@ export function GoalsScreen({ onChanged }: { onChanged: () => void }) {
         {goals?.map((g) => (
           <li key={g.id} className="goal-row">
             <button className="row" onClick={() => setSheet({ kind: 'edit', goal: g })}>
-              <span>{g.name}</span><span className="muted num">Target {g.target}</span><span className="muted" aria-hidden>›</span>
+              <span>{g.name}</span><span className="muted num">Target {targetText(g)}</span><span className="muted" aria-hidden>›</span>
             </button>
             <button className="secondary" onClick={() => setSheet({ kind: 'log', goal: g })}>Log</button>
           </li>

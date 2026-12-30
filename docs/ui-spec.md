@@ -30,7 +30,8 @@ Switching Workspace: on mobile, tapping the Workspace name in the header opens a
 Shown:
 - Header: Workspace name (switcher on mobile), overflow menu: Rename, Delete Workspace.
 - Widgets as a grid of tiles, sorted by Position ascending.
-- **Goal Widget tile**: Goal name, "Today: {amount} / {Target}", progress bar (today's amount / Target, capped at 100%; empty for an older negative amount), a `Log` button.
+- **Goal Widget tile**: Goal name, "{label}: {amount} / {Target} {Unit}", progress bar (amount / Target, capped at 100%; empty for an older negative amount), a `Log` button.
+  The amount is the total for the Target's Period. Label: `Today` (no Period, or a day), `This week`, `This month`, `This year`, `So far` (Lifetime). Example: "This week: 7 / 20 pages".
 - **Empty Widget tile**: muted dashed tile, text "Goal was deleted", button `Choose Goal`.
 - Last tile: dashed `+ Add Widget` tile.
 
@@ -38,33 +39,33 @@ Actions:
 - `Log` -> Log Progress sheet (2.3).
 - Tile menu (kebab, top-right): `Change Goal`, `Remove from Workspace` (no confirm: the Goal is kept).
 - `Choose Goal`, `Change Goal` and `+ Add Widget` share one Goal picker, which always offers `New Goal`.
-- `+ Add Widget` -> sheet listing Goals to pick from, plus `New Goal` (inline name + Target form, creates the Goal then the Widget).
+- `+ Add Widget` -> sheet listing Goals to pick from, plus `New Goal` (the inline Goal form of 2.2, creates the Goal then the Widget).
   New Position = highest Position in the Workspace + 1 (or 1). If the Goal is created but the Widget fails, Retry repeats only the Widget request.
 - Rename / Delete Workspace (delete asks to confirm: "Widgets are removed; Goals are kept.").
 
 Endpoints:
 - `GET /api/workspaces` (list, includes Widgets with their Goal) - used for the switcher and this screen.
-- `GET /api/goals/{goalId}/progress/{today}` once per distinct Goal on screen.
+- One request per distinct Goal on screen: `GET /api/goals/{goalId}/progress/{today}/total` for a week, month, year or Lifetime Period, otherwise `GET /api/goals/{goalId}/progress/{today}`.
 - `POST /api/workspaces`, `PATCH /api/workspaces/{id}`, `DELETE /api/workspaces/{id}`.
 - `POST /api/widgets` `{type:"GOAL", workspaceId, contentId, position}`; `PATCH /api/widgets/{id}` `{contentId}`; `DELETE /api/widgets/{id}`.
 - `GET /api/goals` for the Goal picker; `POST /api/goals` for `New Goal`.
 
 ### 2.2 Goals screen
-Shown: list of all Goals (name, Target), newest first (id descending), `+ New Goal` button.
+Shown: list of all Goals (name, Target with Unit and Period, such as "Target 20 pages a week"), newest first (id descending), `+ New Goal` button.
 Actions:
 - Tapping a row opens the edit sheet (no separate edit button).
-- New / edit Goal: sheet with `Name` (1-25 chars) and `Target` (number, 0 or more, up to 3 decimals). Save / Cancel.
+- New / edit Goal: sheet with `Name` (1-25 chars), `Target` (number, 0 or more, up to 3 decimals), `Unit (optional)` (up to 10 chars, placeholder `pages`) and `Period` (select: Not set, Day, Week, Month, Year, Lifetime; default Not set). Save / Cancel.
 - After a Goal is saved or deleted, Workspaces are re-fetched (tiles show Goal names).
 - Delete Goal (danger button below Save / Cancel in the edit sheet): confirm "Deletes the Goal and all its Progress. Widgets showing it become Empty Widgets."
 - `Log` on each row opens the same Log Progress sheet.
 Endpoints: `GET /api/goals`, `POST /api/goals`, `PATCH /api/goals/{id}`, `DELETE /api/goals/{id}`.
 
 ### 2.3 Log Progress sheet
-Shown: Goal name, `Effective Date` (date input, default today, `max` = today), `Amount` (number, 0 or more) prefilled with the Progress already logged that day.
+Shown: Goal name, `Effective Date` (date input, default today, `max` = today), `Amount` (number, 0 or more) prefilled with the Progress already logged that day. With a Unit the label names it: `Amount (pages)`.
 Hint under the amount: "Replaces the amount for this day. 0 clears it."
 Actions: `Save` (primary), `Cancel`. Changing the date re-fetches the amount for that day.
 Endpoints: `GET` then `PUT /api/goals/{goalId}/progress/{effectiveDate}` `{amount}`.
-After save: close sheet, update the tile in place (no full reload).
+After save: close sheet, update the tile in place (no full reload). A tile that shows a week, month, year or Lifetime total loads it again, whichever date was logged; if that fails, the tile shows "–" and the banner's `Retry` repeats only the total, never the save.
 
 ## 3. Visual design
 
@@ -102,7 +103,8 @@ UI elements (build only these):
 - **Banner**: inline error box, `--danger` text on `#FBEDEC`, with `Retry`.
 
 ## 4. Copy rules
-Short, plain, use domain terms. Numbers shown as given by the API (no unit - Mylo does not interpret the Target).
+Short, plain, use domain terms. Numbers shown as given by the API; Mylo never converts a Unit.
+A Target reads as amount, Unit, Period: "20 pages", then "a day", "a week", "a month", "a year", or "in total" for Lifetime. Without a Unit or Period, that part is left out.
 
 ## 5. Responsive behaviour
 Mobile first; one breakpoint at **768px**, a second at **1200px** for columns only.
@@ -112,15 +114,15 @@ Mobile first; one breakpoint at **768px**, a second at **1200px** for columns on
 Tile order is always Position order, left to right, top to bottom.
 
 ## 6. Empty / loading / error states
-- **Loading**: first load shows grey placeholder tiles (no spinners, no animation). Until today's Progress loads, a tile shows "Today: – / Target" with an empty bar. Buttons show "Saving..." and are disabled while a request runs.
+- **Loading**: first load shows grey placeholder tiles (no spinners, no animation). Until its amount loads, a tile shows "–" in its place, such as "Today: – / 20 pages", with an empty bar. Buttons show "Saving..." and are disabled while a request runs.
 - **Empty**: no Workspaces -> centred "Create your first Workspace" with name input + button. Empty Workspace -> only the `+ Add Widget` tile with hint "Add a Goal to keep yourself accountable". No Goals -> "No Goals yet" + `New Goal`.
-- **Errors**: 400 -> show the `errors` map under the matching inputs, else `detail` above the form. 404/409 -> `detail` in the sheet (409: "That Position is taken - refresh and try again"). A 404 while loading today's Progress means the Goal was deleted elsewhere: re-fetch the Workspaces so its tile becomes an Empty Widget; the other tiles keep their amounts. Network/5xx -> banner "Can't reach Mylo" + `Retry`. Never lose what the user typed on error.
+- **Errors**: 400 -> show the `errors` map under the matching inputs, else `detail` above the form. 404/409 -> `detail` in the sheet (409: "That Position is taken - refresh and try again"). A 404 while loading a tile's amount means the Goal was deleted elsewhere: re-fetch the Workspaces so its tile becomes an Empty Widget; the other tiles keep their amounts. Network/5xx -> banner "Can't reach Mylo" + `Retry`. Never lose what the user typed on error.
 
 ## 7. Out of scope (MVP)
 - Streaks and Pomodoro timer (no API yet).
 - Reordering / dragging Widgets, moving Widgets between Workspaces (API supports it; not needed yet).
-- Progress history, charts, totals over a week/month (API returns one Effective Date at a time).
-- Units, time spans or deadlines on Targets.
+- Progress history and charts.
+- Deadlines on Targets, converting Units, currency formatting.
 - Accounts, login, multi-user, sync, offline mode, PWA install, notifications.
 - Dark theme, theming, i18n, custom fonts, animations.
 - Backend changes (including CORS) - use the Vite proxy.
