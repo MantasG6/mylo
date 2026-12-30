@@ -214,6 +214,73 @@ public class GoalControllerTest {
     }
 
     @Test
+    void POST_shouldPassUnitAndPeriod_whenGiven() {
+        GoalCreateRequest request = GoalCreateRequest.builder()
+                .name("Read")
+                .target(new BigDecimal("20"))
+                .targetUnit("pages12345")
+                .targetPeriod(TargetPeriod.WEEK)
+                .build();
+        GoalResponse expected = GoalResponse.builder()
+                .id(1L)
+                .name("Read")
+                .target(new BigDecimal("20"))
+                .targetUnit("pages12345")
+                .targetPeriod(TargetPeriod.WEEK)
+                .build();
+        when(goalService.createGoal(request)).thenReturn(expected);
+
+        GoalResponse actual = restTestClient.post().uri("/api/goals")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("""
+                        {"name":"Read","target":20,"targetUnit":"pages12345","targetPeriod":"WEEK"}""")
+                .exchange()
+                .expectStatus().isCreated()
+                .expectBody(GoalResponse.class)
+                .returnResult()
+                .getResponseBody();
+
+        assertThat(actual).isEqualTo(expected);
+    }
+
+    @Test
+    void POST_shouldReturnBadRequest_whenUnitLongerThan10Characters() {
+        GoalCreateRequest invalidRequest = GoalCreateRequest.builder()
+                .name("Read")
+                .target(new BigDecimal("20"))
+                .targetUnit("pages123456")
+                .build();
+
+        ValidationProblemDetail actual = restTestClient.post().uri("/api/goals")
+                .body(invalidRequest)
+                .exchange()
+                .expectStatus().isBadRequest()
+                .expectBody(ValidationProblemDetail.class)
+                .returnResult()
+                .getResponseBody();
+
+        assertThat(actual.getErrors())
+                .isEqualTo(Map.of("targetUnit", List.of("Unit must be 10 characters or fewer")));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "FORTNIGHT", "week", "" })
+    void POST_shouldReturnBadRequest_whenPeriodUnknown(String period) {
+        ValidationProblemDetail actual = restTestClient.post().uri("/api/goals")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"name\":\"Read\",\"target\":20,\"targetPeriod\":\"" + period + "\"}")
+                .exchange()
+                .expectStatus().isBadRequest()
+                .expectBody(ValidationProblemDetail.class)
+                .returnResult()
+                .getResponseBody();
+
+        assertThat(actual.getDetail()).isEqualTo("Invalid JSON request");
+        assertThat(actual.getErrors())
+                .isEqualTo(Map.of("targetPeriod", List.of("must be a valid targetperiod")));
+    }
+
+    @Test
     void PATCH_shouldReturnBadRequest_whenTargetNegative() {
         GoalUpdateRequest invalidRequest = GoalUpdateRequest.builder()
                 .target(new BigDecimal("-0.001"))
@@ -280,6 +347,59 @@ public class GoalControllerTest {
                 .getResponseBody();
 
         assertThat(actual).isEqualTo(expected);
+    }
+
+    @Test
+    void PATCH_shouldPassEmptyUnit_whenClearingUnit() {
+        GoalUpdateRequest request = GoalUpdateRequest.builder().targetUnit("").build();
+        GoalResponse expected = GoalResponse.builder()
+                .id(1L)
+                .targetPeriod(TargetPeriod.WEEK)
+                .build();
+        when(goalService.updateGoal(1L, request)).thenReturn(expected);
+
+        restTestClient.patch().uri("/api/goals/1")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"targetUnit\":\"\"}")
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody(GoalResponse.class)
+                .isEqualTo(expected);
+    }
+
+    @Test
+    void PATCH_shouldPassPeriodNone_whenClearingPeriod() {
+        GoalUpdateRequest request = GoalUpdateRequest.builder().targetPeriod(TargetPeriod.NONE).build();
+        GoalResponse expected = GoalResponse.builder()
+                .id(1L)
+                .targetUnit("pages")
+                .targetPeriod(TargetPeriod.NONE)
+                .build();
+        when(goalService.updateGoal(1L, request)).thenReturn(expected);
+
+        restTestClient.patch().uri("/api/goals/1")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"targetPeriod\":\"NONE\"}")
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody(GoalResponse.class)
+                .isEqualTo(expected);
+    }
+
+    @Test
+    void PATCH_shouldReturnBadRequest_whenUnitLongerThan10Characters() {
+        GoalUpdateRequest invalidRequest = GoalUpdateRequest.builder().targetUnit("pages123456").build();
+
+        ValidationProblemDetail actual = restTestClient.patch().uri("/api/goals/1")
+                .body(invalidRequest)
+                .exchange()
+                .expectStatus().isBadRequest()
+                .expectBody(ValidationProblemDetail.class)
+                .returnResult()
+                .getResponseBody();
+
+        assertThat(actual.getErrors())
+                .isEqualTo(Map.of("targetUnit", List.of("Unit must be 10 characters or fewer")));
     }
 
     @ParameterizedTest

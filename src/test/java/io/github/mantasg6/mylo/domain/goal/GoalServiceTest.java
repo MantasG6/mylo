@@ -53,6 +53,81 @@ public class GoalServiceTest {
         assertThat(actual.target()).isEqualByComparingTo("10");
     }
 
+    @Test
+    void updateGoal_shouldKeepUnitAndPeriod_whenOmitted() {
+        when(goalRepository.findById(1L)).thenReturn(Optional.of(weeklyPagesGoal()));
+
+        GoalResponse actual = goalService.updateGoal(1L, GoalUpdateRequest.builder().name("Walk").build());
+
+        assertThat(actual.targetUnit()).isEqualTo("pages");
+        assertThat(actual.targetPeriod()).isEqualTo(TargetPeriod.WEEK);
+    }
+
+    @Test
+    void updateGoal_shouldChangeUnitAndPeriod_whenGiven() {
+        when(goalRepository.findById(1L)).thenReturn(Optional.of(weeklyPagesGoal()));
+
+        GoalResponse actual = goalService.updateGoal(1L, GoalUpdateRequest.builder()
+                .targetUnit(" h ").targetPeriod(TargetPeriod.MONTH).build());
+
+        assertThat(actual.targetUnit()).isEqualTo("h");
+        assertThat(actual.targetPeriod()).isEqualTo(TargetPeriod.MONTH);
+    }
+
+    @Test
+    void updateGoal_shouldClearOnlyUnit_whenUnitEmpty() {
+        when(goalRepository.findById(1L)).thenReturn(Optional.of(weeklyPagesGoal()));
+
+        GoalResponse actual = goalService.updateGoal(1L, GoalUpdateRequest.builder().targetUnit("").build());
+
+        assertThat(actual.targetUnit()).isNull();
+        assertThat(actual.targetPeriod()).isEqualTo(TargetPeriod.WEEK);
+    }
+
+    @Test
+    void updateGoal_shouldClearOnlyPeriod_whenPeriodNone() {
+        when(goalRepository.findById(1L)).thenReturn(Optional.of(weeklyPagesGoal()));
+
+        GoalResponse actual = goalService.updateGoal(1L,
+                GoalUpdateRequest.builder().targetPeriod(TargetPeriod.NONE).build());
+
+        assertThat(actual.targetUnit()).isEqualTo("pages");
+        assertThat(actual.targetPeriod()).isEqualTo(TargetPeriod.NONE);
+    }
+
+    @Test
+    void createGoal_shouldHaveNoUnitAndPeriodNone_whenOmitted() {
+        GoalResponse actual = goalService.createGoal(GoalCreateRequest.builder()
+                .name("Run").target(BigDecimal.TEN).build());
+
+        assertThat(actual.targetUnit()).isNull();
+        assertThat(actual.targetPeriod()).isEqualTo(TargetPeriod.NONE);
+    }
+
+    @Test
+    void createGoal_shouldStripUnitAndKeepPeriod_whenGiven() {
+        GoalResponse actual = goalService.createGoal(GoalCreateRequest.builder()
+                .name("Read").target(BigDecimal.TEN).targetUnit(" pages ").targetPeriod(TargetPeriod.YEAR).build());
+
+        assertThat(actual.targetUnit()).isEqualTo("pages");
+        assertThat(actual.targetPeriod()).isEqualTo(TargetPeriod.YEAR);
+    }
+
+    @Test
+    void createGoal_shouldHaveNoUnit_whenUnitBlank() {
+        GoalResponse actual = goalService.createGoal(GoalCreateRequest.builder()
+                .name("Read").target(BigDecimal.TEN).targetUnit("   ").build());
+
+        assertThat(actual.targetUnit()).isNull();
+    }
+
+    private static Goal weeklyPagesGoal() {
+        Goal goal = goal("Read", "20");
+        goal.setTargetUnit("pages");
+        goal.setTargetPeriod(TargetPeriod.WEEK);
+        return goal;
+    }
+
     private static Goal goal(String name, String target) {
         Goal goal = new Goal();
         goal.setName(name);

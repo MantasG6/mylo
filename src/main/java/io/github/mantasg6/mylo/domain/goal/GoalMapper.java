@@ -27,5 +27,6 @@ public interface GoalMapper {
     @Mapping(target = "userId", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "targetPeriod", defaultValue = "NONE")
     Goal toEntity(GoalCreateRequest request);
 }

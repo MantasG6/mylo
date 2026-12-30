@@ -20,6 +20,7 @@ import org.testcontainers.utility.MountableFile;
 import io.github.mantasg6.mylo.domain.goal.GoalCreateRequest;
 import io.github.mantasg6.mylo.domain.goal.GoalResponse;
 import io.github.mantasg6.mylo.domain.goal.GoalService;
+import io.github.mantasg6.mylo.domain.goal.TargetPeriod;
 import io.github.mantasg6.mylo.domain.goal.progress.ProgressId;
 import io.github.mantasg6.mylo.domain.goal.progress.ProgressRequest;
 import io.github.mantasg6.mylo.domain.goal.progress.ProgressService;
@@ -69,6 +70,8 @@ public class DatabaseUpgradeIT {
                 .id(OLD_GOAL_ID)
                 .name("Old Goal")
                 .target(new BigDecimal("999999.999"))
+                .targetUnit(null)
+                .targetPeriod(TargetPeriod.NONE)
                 .createdAt(Instant.parse("2024-01-01T10:00:00Z"))
                 .updatedAt(Instant.parse("2024-01-02T10:00:00Z"))
                 .build());

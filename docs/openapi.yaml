@@ -520,8 +520,25 @@ components:
         target:
           type: number
           description: "Target amount of the Goal: 0 or more, up to 9 integer and\
-            \ 3 decimal digits. Its unit and time span are whatever the user decides."
+            \ 3 decimal digits."
           minimum: 0
+        targetPeriod:
+          type: string
+          description: "Period the Target is measured over. Defaults to `NONE`: the\
+            \ time span is whatever the user decides."
+          enum:
+          - NONE
+          - DAY
+          - WEEK
+          - MONTH
+          - YEAR
+          - LIFETIME
+        targetUnit:
+          type: string
+          description: "Unit of the Target, e.g. `pages`: up to 10 characters. Omitted\
+            \ or blank means no Unit."
+          maxLength: 10
+          minLength: 0
       required:
       - name
       - target
@@ -543,8 +560,21 @@ components:
           description: Name of the Goal.
         target:
           type: number
-          description: Target amount of the Goal. Its unit and time span are whatever
-            the user decides.
+          description: Target amount of the Goal.
+        targetPeriod:
+          type: string
+          description: Period the Target is measured over; `NONE` when the time span
+            is whatever the user decides.
+          enum:
+          - NONE
+          - DAY
+          - WEEK
+          - MONTH
+          - YEAR
+          - LIFETIME
+        targetUnit:
+          type: string
+          description: "Unit of the Target, e.g. `pages`; null when the Goal has none."
         updatedAt:
           type: string
           format: date-time
@@ -563,8 +593,24 @@ components:
         target:
           type: number
           description: "New Target amount of the Goal: 0 or more, up to 9 integer\
-            \ and 3 decimal digits. Its unit and time span are whatever the user decides."
+            \ and 3 decimal digits."
           minimum: 0
+        targetPeriod:
+          type: string
+          description: New Period the Target is measured over. `NONE` clears it.
+          enum:
+          - NONE
+          - DAY
+          - WEEK
+          - MONTH
+          - YEAR
+          - LIFETIME
+        targetUnit:
+          type: string
+          description: "New Unit of the Target, e.g. `pages`: up to 10 characters.\
+            \ An empty Unit clears it."
+          maxLength: 10
+          minLength: 0
     GoalWidgetResponse:
       type: object
       description: "A Widget of type `GOAL`, showing a GoalResponse."
