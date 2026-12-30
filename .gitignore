@@ -35,3 +35,7 @@ build/
 ### Secrets ###
 src/main/resources/secrets.yaml
 docker-secrets
+
+### Claude Code ###
+.claude/worktrees/
+.claude/settings.local.json
