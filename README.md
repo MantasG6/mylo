@@ -54,7 +54,7 @@ npm run build       # type check + web export into mobile/dist
 
 | Setting | Where | What it does |
 |---|---|---|
-| `MYLO_CORS_ALLOWED_ORIGINS` | backend | Comma-separated web addresses that may call the API from another origin. Empty by default. Native apps don't need it. |
+| `MYLO_CORS_ALLOWED_ORIGINS` | backend | Comma-separated web addresses that may call the API from another origin. Empty by default, and `*` is refused. Native apps don't need it. |
 | `EXPO_PUBLIC_API_URL` | `mobile/` | Address of the API. Optional in development and when the web app is served from the API's own address. Required for store or test builds, with `https`. |
 
 To make installable builds with EAS, once:
