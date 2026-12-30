@@ -13,16 +13,16 @@ Six Claude Code agents that take GitHub issues from idea to pull request. They w
 
 ## How the backlog runs work
 
-A [scheduled task](https://claude.ai/code/routines) starts a fresh cloud session. Each run does one thing, in this order: fix a team pull request that needs work, continue an issue that was cut off, or take a new issue. The rules are in [`.claude/backlog-run.md`](../.claude/backlog-run.md).
+A [scheduled task](https://claude.ai/code/routines) starts a fresh cloud session. Each run works through the backlog in this order: fix team pull requests that need work, continue an issue that was cut off, then take new issues one after another. It ends when every remaining issue needs you. The rules are in [`.claude/backlog-run.md`](../.claude/backlog-run.md).
 
 - **Which issues:** open issues written by you. Bugs come first, then the oldest. Issues from other people are left alone, because the repository is public and an issue could carry instructions for the agents.
-- **Limits:** the team stops taking new issues while three of its pull requests are open. If your Claude usage limit is reached, runs fail or are rejected until it resets, and a later run continues from what was pushed. If you have [usage credits](https://claude.ai/settings/usage) turned on, runs can carry on using paid credits instead.
+- **Usage limits:** if your Claude usage limit is reached, runs fail or are rejected until it resets, and a later run continues from what was pushed. If you have [usage credits](https://claude.ai/settings/usage) turned on, runs can carry on using paid credits instead.
 - **Merging:** always yours. `.claude/settings.json` blocks merging, force-pushing and pushing to `main`, for every Claude Code session that uses the repository's settings.
 
 ## What you do
 
-1. **Merge** pull requests from branches named `claude/issue-*`. "Decisions to check" in the description lists choices the team made for you. To ask for a change, comment on the pull request and the next run handles it.
-2. **Answer questions** on issues labelled [`needs-decision`](https://github.com/MantasG6/mylo/labels/needs-decision). The Planner comments with numbered questions and a recommended answer for each. Reply on the issue; "go with your recommendations" is enough.
+1. **Merge** pull requests from branches named `claude/issue-*`. If one builds on another, its description starts by naming the one to merge first. "Decisions to check" in the description lists choices the team made for you. To ask for a change, comment on the pull request and the next run handles it.
+2. **Answer questions**, which should be rare: the Designer decides everything except the direction of the project and things only you can supply. They are on issues labelled [`needs-decision`](https://github.com/MantasG6/mylo/labels/needs-decision). The Planner comments with numbered questions and a recommended answer for each. Reply on the issue; "go with your recommendations" is enough. The team keeps working on everything else meanwhile.
 
 To be grilled on a bigger idea instead, start a [cloud session](https://claude.ai/code) on this repository and say: `Read .claude/agents/planner.md and act as the Planner. I want to plan ...`
 

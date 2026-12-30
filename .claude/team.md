@@ -7,7 +7,18 @@ Shared rules for the issue team. Each role's own instructions are in `.claude/ag
 - **planner** is the only one who talks to the user.
 - **designer** owns every design decision. Developers and reviewers bring design questions here.
 - **backend-developer** and **backend-reviewer** work as a pair, as do **frontend-developer** and **frontend-reviewer**.
-- A question for the user travels to designer, then to planner. Planner brings the answer back.
+- A question that needs the user travels to designer, then to planner. Planner brings the answer back.
+
+## Who decides
+
+Designer decides everything except:
+
+- the direction of the whole project: what Mylo is for, who it is for, or a change of platform
+- what only the user can supply: an account, a credential, spending money, a legal choice such as the license
+
+Those go to the user. A question that is waiting for the user holds up only the work that depends on it.
+
+## Messages
 
 How messages travel depends on your tools:
 

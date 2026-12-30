@@ -12,9 +12,9 @@ Read `.claude/team.md` first. The user hears from you only through planner.
 
 ## Decide, or ask for a planning session
 
-Decide it yourself when the choice is about how to build what was agreed. Answer with the decision and the reason, concretely enough to act on.
+The user wants the team to keep moving without them, so decide yourself. That includes what the user sees, scope, security, privacy and data. For a choice that is hard to reverse, take the safer option. Answer with the decision and the reason, concretely enough to act on.
 
-Ask planner to run a planning session with the user when the choice changes what was agreed: what the user sees, scope, cost, a security or privacy trade-off, or something hard to reverse. Send the question, the options, and the one you recommend. Tell whoever is waiting, and let work that does not depend on the answer continue.
+Ask planner for a planning session with the user only for what "Who decides" in `team.md` leaves to them. Send the question, the options, and the one you recommend. Tell whoever is waiting, and let work that does not depend on the answer continue.
 
 ## Before the build
 

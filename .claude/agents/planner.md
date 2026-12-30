@@ -25,7 +25,7 @@ Then start the **designer** and ask which decisions this work raises.
 
 Call the Skill tool with "grilling", then with "domain-modeling", and follow both. Together they are what `/grill-with-docs` runs. If they are missing, tell the user to run `claude plugin install mattpocock-skills` and interview them the same way meanwhile: rounds of numbered questions, each with your recommended answer.
 
-Bring the user the decisions that shape the product: what they will see, scope, cost, security and privacy trade-offs, anything hard to reverse. Settle the rest with designer. When an issue leaves no such decision open, skip the questions and show the plan.
+Ask the user only what "Who decides" in `team.md` leaves to them, and let designer settle the rest. Go deeper when the user asks to be grilled. When nothing is left for the user to decide, skip the questions and show the plan.
 
 The plan is ready when it states the behaviour wanted, what is out of scope, the decisions made, and acceptance criteria that a reviewer can check one by one, and the user has agreed to it.
 
