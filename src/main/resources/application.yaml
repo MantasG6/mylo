@@ -33,4 +33,6 @@ mylo:
   cors:
     # Comma-separated exact origins that may call /api from another origin, e.g. http://localhost:8081.
     # Empty: no CORS headers are sent. Set it with MYLO_CORS_ALLOWED_ORIGINS.
+    # When set, list every address that browsers use, including http://localhost:5173 for the Vite dev server
+    # and the public https address behind a proxy.
     allowed-origins: ""
