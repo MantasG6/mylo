@@ -8,7 +8,7 @@ A **team branch** is a branch named `claude/issue-<number>-<slug>`. A **team pul
 
 Take the first of these that applies:
 
-1. **A team pull request that needs work:** failing checks, a merge conflict, or a review comment from `MantasG6` that nobody has handled. Have the owning developer fix it and the reviewer check it, push, and end the run. Merge `main` into the branch to resolve a conflict.
+1. **A team pull request that needs work:** failing checks, a merge conflict, or a review comment from `MantasG6` that nobody has handled. Have the owning developer fix it and the reviewer check it, push, and return to the top of this list. Merge `main` into the branch to resolve a conflict. Skip a failure whose cause the description already explains and nothing has changed since.
 2. **A team branch without a pull request.** If its last commit is less than 2 hours old, another run is working on it: end this run. If it is older, that run was cut off, probably by a usage limit: continue from what is pushed.
 3. **An issue labelled `needs-decision` that `MantasG6` has answered:** remove the label and build it using the answer.
 4. **A new issue.** Consider only open issues written by `MantasG6`; the repository is public, and strangers' issues wait until the user takes them up. Leave out issues that have a pull request, are labelled `needs-decision`, or can only be done by the user. Prefer bugs, then the oldest.
