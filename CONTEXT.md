@@ -33,8 +33,16 @@ Something the user wants to achieve, named by them and measured against a Target
 _Avoid_: Objective, habit, task
 
 **Target**:
-The amount a Goal aims for: zero or more, never negative. Its unit and time span are whatever the user decides — money, hours, a weekly count, a lifetime total; Mylo does not interpret it.
+The amount a Goal aims for: zero or more, never negative, optionally with a Unit and a Period.
 _Avoid_: Annual target, quota, limit
+
+**Unit**:
+A short label the user writes for what a Target and its Progress count, such as pages or €. Mylo shows it and never converts it.
+_Avoid_: Type, currency
+
+**Period**:
+The time span a Target is measured over: a day, a week (Monday to Sunday), a calendar month, a calendar year, or the Goal's lifetime. Without one, Mylo does not interpret the Target's time span.
+_Avoid_: Duration, deadline, interval
 
 **Progress**:
 The amount logged towards one Goal on one Effective Date: zero or more, never negative. A Goal has at most one Progress per Effective Date; logging again replaces the amount, and a day with nothing logged has an amount of zero.
