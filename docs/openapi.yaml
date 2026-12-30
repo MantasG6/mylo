@@ -72,8 +72,7 @@ paths:
     get:
       description: |-
         Get the Progress of a Goal on one Effective Date.
-        Returns an amount of 0 when nothing is logged for that day, and currently also when the Goal
-        does not exist (see https://github.com/MantasG6/mylo/issues/3).
+        Returns an amount of 0 when nothing is logged for that day.
       operationId: getProgress
       parameters:
       - description: ID of the Goal the Progress is logged for.
@@ -99,6 +98,8 @@ paths:
           description: The Progress for that day.
         "400":
           $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
       summary: Get the Progress of a Goal on one Effective Date.
       tags:
       - Progress
