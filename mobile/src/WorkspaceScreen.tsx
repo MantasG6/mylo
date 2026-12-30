@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   centre: { textAlign: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
-  switcher: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
+  switcher: { alignSelf: 'flex-start', maxWidth: '100%', minHeight: 44, justifyContent: 'center' },
   tile: {
     flexGrow: 1,
     minHeight: 120,

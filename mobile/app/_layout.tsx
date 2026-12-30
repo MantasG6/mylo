@@ -102,10 +102,11 @@ export default function Layout() {
 type Href = '/' | '/goals' | `/w/${number}`
 
 function SidebarLink({ href, active, children }: { href: Href; active: boolean; children: string }) {
+  const [hovered, setHovered] = useState(false) // Link asChild drops a style function, so no ({ hovered }) => here
   return (
     <Link href={href} asChild>
-      <Pressable {...{ 'aria-current': active ? 'page' : undefined }}
-        style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [styles.link, hovered && styles.linkHover, active && styles.linkActive]}>
+      <Pressable {...{ 'aria-current': active ? 'page' : undefined }} onHoverIn={() => setHovered(true)} onHoverOut={() => setHovered(false)}
+        style={StyleSheet.flatten([styles.link, hovered && styles.linkHover, active && styles.linkActive])}>
         <T strong={active} style={active && styles.activeText}>{children}</T>
       </Pressable>
     </Link>
