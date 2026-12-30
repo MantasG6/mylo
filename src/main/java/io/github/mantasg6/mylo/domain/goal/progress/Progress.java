@@ -35,7 +35,7 @@ public class Progress extends BaseEntityNoId {
     @OnDelete(action = OnDeleteAction.CASCADE)
     private Goal goal;
 
-    @Column(precision = 9, scale = 3, nullable = false)
+    @Column(precision = 12, scale = 3, nullable = false)
     private BigDecimal amount;
 
     public Progress() {}
