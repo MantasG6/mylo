@@ -50,6 +50,20 @@ public class GoalRepositoryTest {
     }
 
     @Test
+    void save_shouldKeepTarget_whenTargetAlmostTooBig() {
+        Goal goal = new Goal();
+        goal.setName("Test Goal");
+        goal.setTarget(new BigDecimal("999999999.999"));
+
+        Long id = goalRepository.save(goal).getId();
+        testEntityManager.flush();
+        testEntityManager.clear();
+        Goal saved = goalRepository.findById(id).orElseThrow();
+
+        assertThat(saved.getTarget()).isEqualTo(new BigDecimal("999999999.999"));
+    }
+
+    @Test
     void delete_shouldDeleteAllProgress_whenGoalHasProgress() {
         Goal goal = new Goal();
         goal.setName("Test Goal");

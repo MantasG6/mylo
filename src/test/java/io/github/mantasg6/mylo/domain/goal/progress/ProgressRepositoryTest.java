@@ -68,4 +68,18 @@ public class ProgressRepositoryTest {
 
         assertThat(saved.getAmount()).isEqualTo(new BigDecimal("99.107"));
     }
+
+    @Test
+    void save_shouldKeepAmount_whenAmountAlmostTooBig() {
+        ProgressId id = new ProgressId(goal.getId(), LocalDate.of(2000, 01, 20));
+        Progress progress = new Progress(id);
+        progress.setAmount(new BigDecimal("999999999.999"));
+
+        progressRepository.save(progress);
+        testEntityManager.flush();
+        testEntityManager.clear();
+        Progress saved = progressRepository.findById(id).orElseThrow();
+
+        assertThat(saved.getAmount()).isEqualTo(new BigDecimal("999999999.999"));
+    }
 }
