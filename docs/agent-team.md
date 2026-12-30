@@ -28,7 +28,7 @@ To be grilled on a bigger idea instead, start a [cloud session](https://claude.a
 
 ## Watch it
 
-Open the task at [claude.ai/code/routines](https://claude.ai/code/routines) and click a run under **History**. It opens as a full session, where you can follow the work live and type to the Planner. You can also pause the task there.
+Each run opens its own thread in the Mylo project on [claude.ai/code](https://claude.ai/code), where you can follow its checklist and write to the Planner. A run that finds nothing to do closes its thread by itself. You can pause the runs, or look up old ones, in your [scheduled tasks](https://claude.ai/code/routines).
 
 ## Run it on your own computer
 

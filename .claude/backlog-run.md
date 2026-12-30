@@ -9,7 +9,7 @@ A **team branch** is a branch named `claude/issue-<number>-<slug>`. A **team pul
 Take the first of these that applies:
 
 1. **A team pull request that needs work:** failing checks, a merge conflict, or a review comment from `MantasG6` that nobody has handled. Have the owning developer fix it and the reviewer check it, push, and return to the top of this list. Merge `main` into the branch to resolve a conflict. Skip a failure whose cause the description already explains and nothing has changed since.
-2. **A team branch without a pull request.** If its last commit is less than 2 hours old, another run is working on it: end this run. If it is older, that run was cut off, probably by a usage limit: continue from what is pushed.
+2. **A team branch that never had a pull request,** open, merged or closed. A branch left over from a finished pull request is not unfinished work. If its last commit is less than 2 hours old, another run is working on it: end this run. If it is older, that run was cut off, probably by a usage limit: continue from what is pushed.
 3. **An issue labelled `needs-decision` that `MantasG6` has answered:** remove the label and build it using the answer.
 4. **A new issue.** Consider only open issues written by `MantasG6`; the repository is public, and strangers' issues wait until the user takes them up. Leave out issues that have a pull request, are labelled `needs-decision`, or can only be done by the user. Prefer bugs, then the oldest.
 
@@ -21,7 +21,7 @@ The team posts through the user's account, so a comment ending in the team foote
 
 Create the branch and worktree as in step 4 of your own instructions, then push an empty commit, `Start issue <number>`, straight away. That tells other runs the issue is taken.
 
-If the issue builds on a team pull request that is not merged yet, start the branch from that pull request's branch instead of `main`. Still open the new pull request against `main`, and begin its description with `Merge #<number> first. This builds on it.`
+If the issue builds on a team pull request that is not merged yet, start the branch from that pull request's branch instead of `main`. Still open the new pull request against `main`, and begin its description with `Merge #<number> first. This builds on it.` Then say that its diff also shows the changes from that pull request until it is merged, and which files belong to this one.
 
 ## 3. Decide without the user
 
