@@ -5,12 +5,17 @@ import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.net.URI;
+import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.client.EntityExchangeResult;
 import org.springframework.test.web.servlet.client.RestTestClient;
@@ -251,6 +256,68 @@ public class GoalControllerTest {
                 .getResponseBody();
 
         assertThat(actual.target()).isEqualTo(BigDecimal.ZERO);
+    }
+
+    @Test
+    void PATCH_shouldPassOnlyTarget_whenOtherFieldsOmitted() {
+        GoalRequest request = GoalRequest.builder()
+                .target(new BigDecimal("7.5"))
+                .build();
+        GoalResponse expected = GoalResponse.builder()
+                .id(1L)
+                .name("Goal #1")
+                .target(new BigDecimal("7.5"))
+                .build();
+        when(goalService.updateGoal(1L, request)).thenReturn(expected);
+
+        GoalResponse actual = restTestClient.patch().uri("/api/goals/1")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"target\":7.5}")
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody(GoalResponse.class)
+                .returnResult()
+                .getResponseBody();
+
+        assertThat(actual).isEqualTo(expected);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "", "Goal that has a name longer than 25 characters" })
+    void PATCH_shouldReturnBadRequest_whenNameLengthInvalid(String name) {
+        GoalRequest invalidRequest = GoalRequest.builder()
+                .name(name)
+                .build();
+
+        ValidationProblemDetail actual = restTestClient.patch().uri("/api/goals/1")
+                .body(invalidRequest)
+                .exchange()
+                .expectStatus().isBadRequest()
+                .expectBody(ValidationProblemDetail.class)
+                .returnResult()
+                .getResponseBody();
+
+        assertThat(actual.getErrors())
+                .isEqualTo(Map.of("name", List.of("Goal name must be 1-25 characters")));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "1000000000", "1.3183" })
+    void PATCH_shouldReturnBadRequest_whenTargetHasTooManyDigits(BigDecimal target) {
+        GoalRequest invalidRequest = GoalRequest.builder()
+                .target(target)
+                .build();
+
+        ValidationProblemDetail actual = restTestClient.patch().uri("/api/goals/1")
+                .body(invalidRequest)
+                .exchange()
+                .expectStatus().isBadRequest()
+                .expectBody(ValidationProblemDetail.class)
+                .returnResult()
+                .getResponseBody();
+
+        assertThat(actual.getErrors()).isEqualTo(
+                Map.of("target", List.of("Target must be up to 1 billion with 3 decimal places at most")));
     }
 
     @Test
