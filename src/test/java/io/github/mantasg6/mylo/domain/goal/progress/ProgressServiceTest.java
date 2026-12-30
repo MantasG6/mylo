@@ -48,7 +48,7 @@ public class ProgressServiceTest {
         ProgressResponse actual = progressService.getProgress(id);
 
         assertThat(actual.id()).isNull();
-        assertThat(actual.amount()).isEqualTo(BigDecimal.ZERO);
+        assertThat(actual.amount()).isEqualTo(new BigDecimal("0"));
     }
 
     @Test
@@ -120,13 +120,13 @@ public class ProgressServiceTest {
 
         verify(progressRepository).deleteById(id);
         verify(progressRepository, never()).save(any());
-        assertThat(actual).isEqualTo(ProgressResponse.builder().amount(BigDecimal.ZERO).build());
+        assertThat(actual).isEqualTo(ProgressResponse.builder().amount(new BigDecimal("0")).build());
     }
 
     @Test
     void updateProgress_shouldDeleteProgressRow_whenAmount0AndLoggedAmountIs0() {
         ProgressId id = new ProgressId(1L, LocalDate.of(2009, 4, 24));
-        ProgressRequest request = ProgressRequest.builder().amount(BigDecimal.ZERO).build();
+        ProgressRequest request = ProgressRequest.builder().amount(new BigDecimal("0")).build();
         Progress progress = new Progress(id);
         progress.setAmount(new BigDecimal("0.000"));
         when(progressRepository.findById(id)).thenReturn(Optional.of(progress));
@@ -149,6 +149,6 @@ public class ProgressServiceTest {
 
         verify(progressRepository, never()).save(any());
         verify(progressRepository, never()).deleteById(any());
-        assertThat(actual).isEqualTo(ProgressResponse.builder().amount(BigDecimal.ZERO).build());
+        assertThat(actual).isEqualTo(ProgressResponse.builder().amount(new BigDecimal("0")).build());
     }
 }
