@@ -79,7 +79,7 @@ public class WidgetServiceTest {
 
     @Test
     void createWidget_shouldThrow_whenWorkspaceNotFound() {
-        WidgetRequest request = WidgetRequest.builder()
+        WidgetCreateRequest request = WidgetCreateRequest.builder()
                 .workspaceId(11L).build();
         when(workspaceRepository.findById(11L)).thenReturn(Optional.empty());
 
@@ -93,7 +93,7 @@ public class WidgetServiceTest {
 
     @Test
     void createWidget_shouldThrow_whenPositionTaken() {
-        WidgetRequest request = WidgetRequest.builder()
+        WidgetCreateRequest request = WidgetCreateRequest.builder()
                 .workspaceId(11L).position(1).build();
         Workspace workspace = new Workspace();
         workspace.setId(11L);
@@ -112,7 +112,7 @@ public class WidgetServiceTest {
 
     @Test
     void createWidget_shouldReturnCreatedWidget_whenValidRequest() {
-        WidgetRequest request = WidgetRequest.builder()
+        WidgetCreateRequest request = WidgetCreateRequest.builder()
                 .workspaceId(11L)
                 .position(1)
                 .type(WidgetType.GOAL)
@@ -142,7 +142,7 @@ public class WidgetServiceTest {
 
         WidgetNotFoundException actual = assertThrows(
                 WidgetNotFoundException.class,
-                () -> widgetService.updateWidget(99L, WidgetRequest.builder().build())
+                () -> widgetService.updateWidget(99L, WidgetUpdateRequest.builder().build())
         );
 
         assertThat(actual.getMessage()).isEqualTo("Widget with id 99 not found!");
@@ -160,7 +160,7 @@ public class WidgetServiceTest {
 
         WorkspaceNotFoundException actual = assertThrows(
                 WorkspaceNotFoundException.class,
-                () -> widgetService.updateWidget(1L, WidgetRequest.builder().build())
+                () -> widgetService.updateWidget(1L, WidgetUpdateRequest.builder().build())
         );
 
         assertThat(actual.getMessage()).isEqualTo("Workspace with id 99 not found!");
@@ -168,7 +168,7 @@ public class WidgetServiceTest {
 
     @Test
     void updateWidget_shouldThrow_whenTypeChanged() {
-        WidgetRequest request = WidgetRequest.builder()
+        WidgetUpdateRequest request = WidgetUpdateRequest.builder()
                 .type(WidgetType.GOAL).build();
         Workspace workspace = new Workspace();
         workspace.setId(11L);
@@ -190,7 +190,7 @@ public class WidgetServiceTest {
 
     @Test
     void updateWidget_shouldMoveWidget_whenSameTypeAndNewPosition() {
-        WidgetRequest request = WidgetRequest.builder()
+        WidgetUpdateRequest request = WidgetUpdateRequest.builder()
                 .type(WidgetType.GOAL)
                 .position(2)
                 .build();
@@ -216,7 +216,7 @@ public class WidgetServiceTest {
 
     @Test
     void updateWidget_shouldChangeNothing_whenOnlySameType() {
-        WidgetRequest request = WidgetRequest.builder()
+        WidgetUpdateRequest request = WidgetUpdateRequest.builder()
                 .type(WidgetType.GOAL).build();
         Workspace workspace = new Workspace();
         workspace.setId(11L);
@@ -238,7 +238,7 @@ public class WidgetServiceTest {
 
     @Test
     void updateWidget_shouldThrow_whenNewWorkspaceNotFound() {
-        WidgetRequest request = WidgetRequest.builder()
+        WidgetUpdateRequest request = WidgetUpdateRequest.builder()
                 .workspaceId(99L).build();
         Workspace workspace = new Workspace();
         workspace.setId(11L);
@@ -259,7 +259,7 @@ public class WidgetServiceTest {
 
     @Test
     void updateWidget_shouldThrow_whenPositionTaken() {
-        WidgetRequest request = WidgetRequest.builder()
+        WidgetUpdateRequest request = WidgetUpdateRequest.builder()
                 .position(1).build();
         Workspace workspace = new Workspace();
         workspace.setId(22L);
@@ -282,7 +282,7 @@ public class WidgetServiceTest {
 
     @Test
     void updateWidget_shouldThrowAndChangeNothing_whenOnlyWorkspaceChangesAndPositionTakenThere() {
-        WidgetRequest request = WidgetRequest.builder()
+        WidgetUpdateRequest request = WidgetUpdateRequest.builder()
                 .workspaceId(22L).build();
         Workspace current = workspace(11L);
         Workspace target = workspace(22L);
@@ -305,7 +305,7 @@ public class WidgetServiceTest {
 
     @Test
     void updateWidget_shouldKeepPosition_whenOnlyWorkspaceChangesAndPositionFreeThere() {
-        WidgetRequest request = WidgetRequest.builder()
+        WidgetUpdateRequest request = WidgetUpdateRequest.builder()
                 .workspaceId(22L).build();
         Workspace current = workspace(11L);
         Workspace target = workspace(22L);
@@ -323,7 +323,7 @@ public class WidgetServiceTest {
 
     @Test
     void updateWidget_shouldCheckOnlyNewPosition_whenWorkspaceAndPositionChange() {
-        WidgetRequest request = WidgetRequest.builder()
+        WidgetUpdateRequest request = WidgetUpdateRequest.builder()
                 .workspaceId(22L).position(2).build();
         Workspace current = workspace(11L);
         Workspace target = workspace(22L);
@@ -339,7 +339,7 @@ public class WidgetServiceTest {
 
     @Test
     void updateWidget_shouldSucceed_whenOwnPositionRepeated() {
-        WidgetRequest request = WidgetRequest.builder()
+        WidgetUpdateRequest request = WidgetUpdateRequest.builder()
                 .position(1).build();
         Widget widget = addWidget(workspace(11L), 1L, 1);
         stubSuccessfulUpdate(widget);
@@ -352,7 +352,7 @@ public class WidgetServiceTest {
 
     @Test
     void updateWidget_shouldSucceed_whenOwnWorkspaceAndPositionRepeated() {
-        WidgetRequest request = WidgetRequest.builder()
+        WidgetUpdateRequest request = WidgetUpdateRequest.builder()
                 .workspaceId(11L).position(1).build();
         Workspace workspace = workspace(11L);
         Widget widget = addWidget(workspace, 1L, 1);
@@ -367,7 +367,7 @@ public class WidgetServiceTest {
 
     @Test
     void updateWidget_shouldUpdateContent_whenPositionAlreadyShared() {
-        WidgetRequest request = WidgetRequest.builder()
+        WidgetUpdateRequest request = WidgetUpdateRequest.builder()
                 .contentId(5L).build();
         Workspace workspace = workspace(11L);
         Widget widget = addWidget(workspace, 1L, 1);
@@ -385,7 +385,7 @@ public class WidgetServiceTest {
 
     @Test
     void updateWidget_shouldReturnUpdatedWidget_whenValidRequest() {
-        WidgetRequest request = WidgetRequest.builder()
+        WidgetUpdateRequest request = WidgetUpdateRequest.builder()
                 .workspaceId(22L)
                 .position(2)
                 .build();

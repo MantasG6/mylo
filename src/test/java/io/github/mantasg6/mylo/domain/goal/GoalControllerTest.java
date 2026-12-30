@@ -37,7 +37,7 @@ public class GoalControllerTest {
         Long id = 1L;
         String name = "Goal #1";
         BigDecimal target = new BigDecimal("10.365");
-        GoalRequest request = GoalRequest.builder()
+        GoalCreateRequest request = GoalCreateRequest.builder()
                 .name(name)
                 .target(target)
                 .build();
@@ -65,7 +65,7 @@ public class GoalControllerTest {
 
     @Test
     void POST_shouldReturnBadRequest_whenNameLongerThan25Characters() {
-        GoalRequest invalidRequest = GoalRequest.builder()
+        GoalCreateRequest invalidRequest = GoalCreateRequest.builder()
                 .name("Goal that has a name longer than 25 characters")
                 .build();
         
@@ -86,7 +86,7 @@ public class GoalControllerTest {
 
     @Test
     void POST_shouldReturnBadRequest_whenNameEmpty() {
-        GoalRequest invalidRequest = GoalRequest.builder()
+        GoalCreateRequest invalidRequest = GoalCreateRequest.builder()
                 .name("")
                 .build();
 
@@ -107,7 +107,7 @@ public class GoalControllerTest {
 
     @Test
     void POST_shouldReturnBadRequest_whenNameNull() {
-        GoalRequest invalidRequest = GoalRequest.builder().build();
+        GoalCreateRequest invalidRequest = GoalCreateRequest.builder().build();
 
         ValidationProblemDetail actual = restTestClient.post().uri("/api/goals")
                 .body(invalidRequest)
@@ -126,7 +126,7 @@ public class GoalControllerTest {
 
     @Test
     void POST_shouldReturnBadRequest_whenTargetNull() {
-        GoalRequest invalidRequest = GoalRequest.builder().build();
+        GoalCreateRequest invalidRequest = GoalCreateRequest.builder().build();
 
         ValidationProblemDetail actual = restTestClient.post().uri("/api/goals")
                 .body(invalidRequest)
@@ -145,7 +145,7 @@ public class GoalControllerTest {
 
     @Test
     void POST_shouldReturnBadRequest_whenTargetTooBig() {
-        GoalRequest invalidRequest = GoalRequest.builder()
+        GoalCreateRequest invalidRequest = GoalCreateRequest.builder()
                 .target(new BigDecimal("1000000000"))
                 .build();
 
@@ -168,7 +168,7 @@ public class GoalControllerTest {
 
     @Test
     void POST_shouldReturnBadRequest_whenTargetNegative() {
-        GoalRequest invalidRequest = GoalRequest.builder()
+        GoalCreateRequest invalidRequest = GoalCreateRequest.builder()
                 .name("Goal #1")
                 .target(new BigDecimal("-0.001"))
                 .build();
@@ -191,7 +191,7 @@ public class GoalControllerTest {
 
     @Test
     void POST_shouldReturnCreated_whenTargetZero() {
-        GoalRequest request = GoalRequest.builder()
+        GoalCreateRequest request = GoalCreateRequest.builder()
                 .name("Goal #1")
                 .target(BigDecimal.ZERO)
                 .build();
@@ -215,7 +215,7 @@ public class GoalControllerTest {
 
     @Test
     void PATCH_shouldReturnBadRequest_whenTargetNegative() {
-        GoalRequest invalidRequest = GoalRequest.builder()
+        GoalUpdateRequest invalidRequest = GoalUpdateRequest.builder()
                 .target(new BigDecimal("-0.001"))
                 .build();
 
@@ -237,7 +237,7 @@ public class GoalControllerTest {
 
     @Test
     void PATCH_shouldReturnOk_whenTargetZero() {
-        GoalRequest request = GoalRequest.builder()
+        GoalUpdateRequest request = GoalUpdateRequest.builder()
                 .target(BigDecimal.ZERO)
                 .build();
         GoalResponse expected = GoalResponse.builder()
@@ -260,7 +260,7 @@ public class GoalControllerTest {
 
     @Test
     void PATCH_shouldPassOnlyTarget_whenOtherFieldsOmitted() {
-        GoalRequest request = GoalRequest.builder()
+        GoalUpdateRequest request = GoalUpdateRequest.builder()
                 .target(new BigDecimal("7.5"))
                 .build();
         GoalResponse expected = GoalResponse.builder()
@@ -285,7 +285,7 @@ public class GoalControllerTest {
     @ParameterizedTest
     @ValueSource(strings = { "", "Goal that has a name longer than 25 characters" })
     void PATCH_shouldReturnBadRequest_whenNameLengthInvalid(String name) {
-        GoalRequest invalidRequest = GoalRequest.builder()
+        GoalUpdateRequest invalidRequest = GoalUpdateRequest.builder()
                 .name(name)
                 .build();
 
@@ -304,7 +304,7 @@ public class GoalControllerTest {
     @ParameterizedTest
     @ValueSource(strings = { "1000000000", "1.3183" })
     void PATCH_shouldReturnBadRequest_whenTargetHasTooManyDigits(BigDecimal target) {
-        GoalRequest invalidRequest = GoalRequest.builder()
+        GoalUpdateRequest invalidRequest = GoalUpdateRequest.builder()
                 .target(target)
                 .build();
 
@@ -322,7 +322,7 @@ public class GoalControllerTest {
 
     @Test
     void POST_shouldReturnBadRequest_whenTargetMoreThan3DecimalPlaces() {
-        GoalRequest invalidRequest = GoalRequest.builder()
+        GoalCreateRequest invalidRequest = GoalCreateRequest.builder()
                 .target(new BigDecimal("1.3183"))
                 .build();
 
@@ -348,7 +348,7 @@ public class GoalControllerTest {
         Long id = 1L;
         String name = "Goal #1";
         BigDecimal target = new BigDecimal("999999999.99");
-        GoalRequest request = GoalRequest.builder()
+        GoalCreateRequest request = GoalCreateRequest.builder()
                 .name(name)
                 .target(target)
                 .build();

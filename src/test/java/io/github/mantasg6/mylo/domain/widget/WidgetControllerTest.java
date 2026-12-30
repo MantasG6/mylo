@@ -62,7 +62,7 @@ public class WidgetControllerTest {
     @ParameterizedTest
     @ValueSource(ints = { 0, -1 })
     void POST_shouldReturnBadRequest_whenPositionNotPositive(int position) {
-        WidgetRequest invalidRequest = WidgetRequest.builder()
+        WidgetCreateRequest invalidRequest = WidgetCreateRequest.builder()
                 .workspaceId(1L)
                 .type(WidgetType.GOAL)
                 .position(position)
@@ -84,7 +84,7 @@ public class WidgetControllerTest {
 
     @Test
     void PATCH_shouldPassOnlyContentId_whenOtherFieldsOmitted() {
-        WidgetRequest request = WidgetRequest.builder()
+        WidgetUpdateRequest request = WidgetUpdateRequest.builder()
                 .contentId(7L)
                 .build();
 
@@ -100,7 +100,7 @@ public class WidgetControllerTest {
     @ParameterizedTest
     @ValueSource(ints = { 0, -1 })
     void PATCH_shouldReturnBadRequest_whenPositionNotPositive(int position) {
-        WidgetRequest invalidRequest = WidgetRequest.builder()
+        WidgetUpdateRequest invalidRequest = WidgetUpdateRequest.builder()
                 .position(position)
                 .build();
 
@@ -119,7 +119,7 @@ public class WidgetControllerTest {
 
     @Test
     void PATCH_shouldReturnBadRequest_whenTypeChanged() {
-        WidgetRequest request = WidgetRequest.builder()
+        WidgetUpdateRequest request = WidgetUpdateRequest.builder()
                 .type(WidgetType.GOAL)
                 .build();
         when(widgetService.updateWidget(1L, request)).thenThrow(new WidgetTypeChangeException());

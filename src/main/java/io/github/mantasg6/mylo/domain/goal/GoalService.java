@@ -50,7 +50,7 @@ public class GoalService {
      * @param request Details of the Goal to be created.
      * @return The created Goal details.
      */
-    public GoalResponse createGoal(GoalRequest request) {
+    public GoalResponse createGoal(GoalCreateRequest request) {
         return mapper.toDto(repository.save(mapper.toEntity(request)));
     }
 
@@ -62,7 +62,7 @@ public class GoalService {
      * @return New Goal details.
      * @throws GoalNotFoundException if Goal with provided id not found.
      */
-    public GoalResponse updateGoal(Long id, GoalRequest request) {
+    public GoalResponse updateGoal(Long id, GoalUpdateRequest request) {
         Goal goal = repository.findById(id).orElseThrow(() -> new GoalNotFoundException(id));
 
         Optional.ofNullable(request.name()).ifPresent(goal::setName);
