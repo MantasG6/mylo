@@ -35,16 +35,18 @@ export function formatAmount(amount: number, unit: TargetUnit) {
 
 const group = new Intl.NumberFormat(undefined, { numberingSystem: 'latn' }).formatToParts(1234567).find((p) => p.type === 'group')?.value
 const GROUPED = group === '.' ? /^[1-9]\d{0,2}(\.\d{2,3})*\.\d{3}(,\d*)?$/ : /^[1-9]\d{0,2}(,\d{2,3})*,\d{3}(\.\d*)?$/
+// Spaces and apostrophes group thousands in every language, because amounts get pasted.
+const SPACED = /^[1-9]\d{0,2}([\s'’]\d{3})+(?!\d)/
 
 /** Reads what the user typed, with a comma or a point as the decimal separator. `problem` is empty when it can be saved. */
 export function readAmount(text: string, unit: TargetUnit): { value: number; problem: string } {
-  let digits = text.replace(/[\s'’]/g, '')
+  let digits = text.trim().replace(SPACED, (n) => n.replace(/\D/g, ''))
   if ((group === ',' || group === '.') && GROUPED.test(digits)) digits = digits.replaceAll(group, '')
   digits = digits.replace(',', '.')
   const value = /^(\d+\.?\d*|\.\d+)$/.test(digits) ? Number(digits) : NaN
   const decimals = UNITS[unit].currency ? 2 : 3
   const problem = text === '' ? '' // `required` handles it
-    : /^[-−]\d/.test(digits) ? 'Enter 0 or more'
+    : /^[-−]\s*\.?\d/.test(digits) ? 'Enter 0 or more'
     : Number.isNaN(value) ? `Enter a number, like ${formatNumber(1234.5, unit)}`
     : (digits.split('.')[1] ?? '').length > decimals ? `Use at most ${decimals} decimals`
     : ''
