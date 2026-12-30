@@ -1,12 +1,15 @@
 package io.github.mantasg6.mylo.domain.goal.progress;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
+import io.github.mantasg6.mylo.domain.goal.Goal;
 import io.github.mantasg6.mylo.domain.goal.GoalNotFoundException;
 import io.github.mantasg6.mylo.domain.goal.GoalRepository;
+import io.github.mantasg6.mylo.domain.goal.TargetPeriod;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -41,6 +44,31 @@ public class ProgressService {
         }
 
         return progressMapper.toDto(progress);
+    }
+
+    /**
+     * Get the total Progress of a Goal over the Period of its Target that contains the effective date.
+     *
+     * @param id Goal id and effective date.
+     * @return The total with the first and last day of the Period.
+     * @throws GoalNotFoundException if Goal with provided goalId not found.
+     */
+    public ProgressTotalResponse getTotal(ProgressId id) {
+        Goal goal = goalRepository.findById(id.goalId())
+                .orElseThrow(() -> new GoalNotFoundException(id.goalId()));
+        TargetPeriod period = goal.getTargetPeriod();
+        LocalDate from = period.firstDay(id.effectiveDate());
+        LocalDate to = period.lastDay(id.effectiveDate());
+
+        BigDecimal sum = period == TargetPeriod.LIFETIME
+                ? progressRepository.sumAmount(id.goalId())
+                : progressRepository.sumAmountBetween(id.goalId(), from, to);
+
+        return ProgressTotalResponse.builder()
+                .amount(Optional.ofNullable(sum).orElse(BigDecimal.ZERO))
+                .from(from)
+                .to(to)
+                .build();
     }
 
     /**
