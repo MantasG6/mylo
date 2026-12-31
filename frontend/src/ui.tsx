@@ -1,5 +1,5 @@
 // The few shared UI pieces from the spec: Sheet, Menu, Field, Banner, and request/error handling.
-import { useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode, type SelectHTMLAttributes } from 'react'
 import { ApiError } from './api'
 
 /** Bottom sheet on mobile, centred dialog on desktop. Native <dialog> gives Esc and focus handling;
@@ -60,12 +60,29 @@ export function Banner({ onRetry }: { onRetry: () => void }) {
   )
 }
 
-export function Field({ label, error, ...input }: { label: string; error?: ApiError | null } & InputHTMLAttributes<HTMLInputElement>) {
+export function Field({ label, error, ...input }: { label: string; error?: ApiError | null } & ComponentProps<'input'>) {
   const messages = input.name ? error?.errors?.[input.name] : undefined
   return (
     <label className="field">
       <span>{label}</span>
       <input {...input} aria-invalid={!!messages} />
+      {messages?.map((m) => <small key={m}>{m}</small>)}
+    </label>
+  )
+}
+
+export function SelectField({ label, error, options, ...select }: {
+  label: string
+  error?: ApiError | null
+  options: [value: string, text: string][]
+} & SelectHTMLAttributes<HTMLSelectElement>) {
+  const messages = select.name ? error?.errors?.[select.name] : undefined
+  return (
+    <label className="field">
+      <span>{label}</span>
+      <select {...select} aria-invalid={!!messages}>
+        {options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
+      </select>
       {messages?.map((m) => <small key={m}>{m}</small>)}
     </label>
   )

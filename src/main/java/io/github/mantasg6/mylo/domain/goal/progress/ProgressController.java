@@ -33,8 +33,7 @@ public class ProgressController {
 
     /**
      * Get the Progress of a Goal on one Effective Date.
-     * Returns an amount of 0 when nothing is logged for that day, and currently also when the Goal
-     * does not exist (see https://github.com/MantasG6/mylo/issues/3).
+     * Returns an amount of 0 when nothing is logged for that day.
      *
      * @param goalId ID of the Goal the Progress is logged for.
      * @param effectiveDate The day to get the Progress for, as {@code YYYY-MM-DD}.
@@ -42,6 +41,7 @@ public class ProgressController {
      */
     @ApiResponse(responseCode = "200")
     @ApiResponse(responseCode = "400", ref = OpenApiResponses.BAD_REQUEST)
+    @ApiResponse(responseCode = "404", ref = OpenApiResponses.NOT_FOUND)
     @GetMapping("/{effectiveDate}")
     public ResponseEntity<ProgressResponse> getProgress(
             @PathVariable Long goalId,

@@ -19,13 +19,15 @@ public interface GoalMapper {
     GoalResponse toDto(Goal goal);
 
     /**
-     * Converts Goal Request DTO to Goal Entity.
+     * Converts Goal Create Request DTO to Goal Entity.
      *
-     * @param request Goal Request DTO to convert.
+     * @param request Goal Create Request DTO to convert.
      */
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "userId", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
-    Goal toEntity(GoalRequest request);
+    @Mapping(target = "targetUnit", defaultValue = "NONE")
+    @Mapping(target = "targetPeriod", defaultValue = "NONE")
+    Goal toEntity(GoalCreateRequest request);
 }

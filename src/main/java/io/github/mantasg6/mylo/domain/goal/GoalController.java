@@ -5,7 +5,6 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -17,13 +16,12 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-import io.github.mantasg6.mylo.domain.goal.GoalRequest.OnCreate;
-import io.github.mantasg6.mylo.domain.goal.GoalRequest.OnUpdate;
 import io.github.mantasg6.mylo.core.openapi.OpenApiResponses;
 import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -78,8 +76,8 @@ public class GoalController {
     @PostMapping
     public ResponseEntity<GoalResponse> createGoal(
             @RequestBody
-            @Validated(OnCreate.class)
-            GoalRequest request
+            @Valid
+            GoalCreateRequest request
     ) {
         GoalResponse created = goalService.createGoal(request);
 
@@ -106,7 +104,7 @@ public class GoalController {
     @PatchMapping("/{id}")
     public ResponseEntity<GoalResponse> updateGoal(
         @PathVariable Long id,
-        @RequestBody @Validated(OnUpdate.class) GoalRequest request
+        @RequestBody @Valid GoalUpdateRequest request
     ) {
         return ResponseEntity.ok(goalService.updateGoal(id, request));
     }

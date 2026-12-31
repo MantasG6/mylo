@@ -30,7 +30,10 @@ Switching Workspace: on mobile, tapping the Workspace name in the header opens a
 Shown:
 - Header: Workspace name (switcher on mobile), overflow menu: Rename, Delete Workspace.
 - Widgets as a grid of tiles, sorted by Position ascending.
-- **Goal Widget tile**: Goal name, "Today: {amount} / {Target}", progress bar (today's amount / Target, capped at 100%), a `Log` button.
+- **Goal Widget tile**: Goal name, today's amount, a `Log` button. Only today's amount is shown, never a total for the Period.
+  - No Period, or a day: "Today: 4 / 20 pages" and a progress bar (today's amount / Target, capped at 100%; empty for an older negative amount). A currency shows its sign on both numbers: "Today: €12.50 / €100.00".
+  - Week, month, year or Lifetime: "Today: 4 pages", a second muted line "Target 20 pages a week", and no bar.
+  - After logging another day: "Logged €12.50 for 28 Dec" for about 3 seconds; the amount stays today's.
 - **Empty Widget tile**: muted dashed tile, text "Goal was deleted", button `Choose Goal`.
 - Last tile: dashed `+ Add Widget` tile.
 
@@ -38,7 +41,7 @@ Actions:
 - `Log` -> Log Progress sheet (2.3).
 - Tile menu (kebab, top-right): `Change Goal`, `Remove from Workspace` (no confirm: the Goal is kept).
 - `Choose Goal`, `Change Goal` and `+ Add Widget` share one Goal picker, which always offers `New Goal`.
-- `+ Add Widget` -> sheet listing Goals to pick from, plus `New Goal` (inline name + Target form, creates the Goal then the Widget).
+- `+ Add Widget` -> sheet listing Goals to pick from, plus `New Goal` (the inline Goal form of 2.2, creates the Goal then the Widget).
   New Position = highest Position in the Workspace + 1 (or 1). If the Goal is created but the Widget fails, Retry repeats only the Widget request.
 - Rename / Delete Workspace (delete asks to confirm: "Widgets are removed; Goals are kept.").
 
@@ -50,17 +53,18 @@ Endpoints:
 - `GET /api/goals` for the Goal picker; `POST /api/goals` for `New Goal`.
 
 ### 2.2 Goals screen
-Shown: list of all Goals (name, Target), newest first (id descending), `+ New Goal` button.
+Shown: list of all Goals (name, Target with Unit and Period, such as "Target 20 pages a week"), newest first (id descending), `+ New Goal` button.
 Actions:
 - Tapping a row opens the edit sheet (no separate edit button).
-- New / edit Goal: sheet with `Name` (1-25 chars) and `Target` (number, up to 3 decimals). Save / Cancel.
+- New / edit Goal: sheet with `Name` (1-25 chars), `Target` (an amount input, section 3), `Unit` (select: Not set, Euro (€), US dollar ($), British pound (£), Times, Pages, Steps, Minutes (min), Hours (h), Kilometers (km), Kilograms (kg), Liters (L); default Not set) and `Period` (select: Not set, Day, Week, Month, Year, Lifetime; default Not set). Save / Cancel.
+- Changing the Unit converts nothing: the Target keeps its number, rewritten for the new Unit (20 becomes 20.00). While a saved Goal's Unit is changed, a hint under the select says "Amounts already logged keep their numbers."
 - After a Goal is saved or deleted, Workspaces are re-fetched (tiles show Goal names).
 - Delete Goal (danger button below Save / Cancel in the edit sheet): confirm "Deletes the Goal and all its Progress. Widgets showing it become Empty Widgets."
 - `Log` on each row opens the same Log Progress sheet.
 Endpoints: `GET /api/goals`, `POST /api/goals`, `PATCH /api/goals/{id}`, `DELETE /api/goals/{id}`.
 
 ### 2.3 Log Progress sheet
-Shown: Goal name, `Effective Date` (date input, default today, `max` = today), `Amount` (number) prefilled with the Progress already logged that day.
+Shown: Goal name, `Effective Date` (date input, default today, `max` = today), `Amount` (an amount input, section 3) prefilled with the Progress already logged that day.
 Hint under the amount: "Replaces the amount for this day. 0 clears it."
 Actions: `Save` (primary), `Cancel`. Changing the date re-fetches the amount for that day.
 Endpoints: `GET` then `PUT /api/goals/{goalId}/progress/{effectiveDate}` `{amount}`.
@@ -93,7 +97,12 @@ Minimum touch target 44x44. Visible focus ring: 2px `--primary` outline, 2px off
 
 UI elements (build only these):
 - **Button**: height 44, padding 0 16, radius 8, 15/600. Variants: primary (filled `--primary`, white text), secondary (white, 1px border), danger (text `--danger`, no fill). Icon button 44x44 for menus.
-- **Input**: height 44, 1px `--border`, radius 8, label above (13, `--muted`), error message below in `--danger`.
+- **Input**: height 44, 1px `--border`, radius 8, label above (13, `--muted`), error message below in `--danger`. A select (the Goal's Unit and Period) looks the same.
+- **Amount input** (Target, Amount): a text input with the decimal keypad. The label names the Unit: `Target (€)`, `Amount (pages)`, or just `Target` without one.
+  - A comma or a point works as the decimal separator. Thousands grouping is accepted the way the browser's language writes it: "1,234" is 1234 in English and 1.234 in Lithuanian. A space or an apostrophe also groups thousands in every language, but only before exactly three digits: "12 5" is refused.
+  - Leaving the field rewrites a valid number the local way: "1234.5" becomes "1,234.50" for a currency.
+  - Refused before sending: "Enter 0 or more", "Enter a number, like 1,234.50" (example in the browser's language), "Use at most 2 decimals" (currencies; 3 for every other Unit).
+  - A stored amount with more decimals than its Unit allows can be saved again unchanged.
 - **Widget tile**: `--surface`, 1px border, radius 12, padding 16, min-height 120. Empty Widget and `+ Add Widget`: dashed border, muted text, no fill.
 - **Progress bar**: height 8, track `--border`, fill `--primary` (`--success` when amount >= Target, including Target 0), radius 999, no animation needed.
 - **Sheet**: bottom sheet on mobile (full width, max 90vh), centred dialog max-width 440 on desktop. Also used for confirms.
@@ -102,7 +111,8 @@ UI elements (build only these):
 - **Banner**: inline error box, `--danger` text on `#FBEDEC`, with `Retry`.
 
 ## 4. Copy rules
-Short, plain, use domain terms. Numbers shown as given by the API (no unit - Mylo does not interpret the Target).
+Short, plain, use domain terms. Amounts are written the way the browser's language writes numbers, with the Unit; currencies as money. Nothing is rounded or converted.
+A Target reads as amount, Unit, Period: "20 pages", then "a day", "a week", "a month", "a year", or "in total" for Lifetime. Without a Unit or Period, that part is left out.
 
 ## 5. Responsive behaviour
 Mobile first; one breakpoint at **768px**, a second at **1200px** for columns only.
@@ -112,15 +122,15 @@ Mobile first; one breakpoint at **768px**, a second at **1200px** for columns on
 Tile order is always Position order, left to right, top to bottom.
 
 ## 6. Empty / loading / error states
-- **Loading**: first load shows grey placeholder tiles (no spinners, no animation). Until today's Progress loads, a tile shows "Today: – / Target" with an empty bar. Buttons show "Saving..." and are disabled while a request runs.
+- **Loading**: first load shows grey placeholder tiles (no spinners, no animation). Until today's Progress loads, a tile shows "Today: –" in place of the amount, with an empty bar if it has one. Buttons show "Saving..." and are disabled while a request runs.
 - **Empty**: no Workspaces -> centred "Create your first Workspace" with name input + button. Empty Workspace -> only the `+ Add Widget` tile with hint "Add a Goal to keep yourself accountable". No Goals -> "No Goals yet" + `New Goal`.
-- **Errors**: 400 -> show the `errors` map under the matching inputs, else `detail` above the form. 404/409 -> `detail` in the sheet (409: "That Position is taken - refresh and try again"). Network/5xx -> banner "Can't reach Mylo" + `Retry`. Never lose what the user typed on error.
+- **Errors**: 400 -> show the `errors` map under the matching inputs, else `detail` above the form. 404/409 -> `detail` in the sheet (409: "That Position is taken - refresh and try again"). A 404 while loading today's Progress means the Goal was deleted elsewhere: re-fetch the Workspaces so its tile becomes an Empty Widget; the other tiles keep their amounts. Network/5xx -> banner "Can't reach Mylo" + `Retry`. Never lose what the user typed on error.
 
 ## 7. Out of scope (MVP)
 - Streaks and Pomodoro timer (no API yet).
 - Reordering / dragging Widgets, moving Widgets between Workspaces (API supports it; not needed yet).
 - Progress history, charts, totals over a week/month (API returns one Effective Date at a time).
-- Units, time spans or deadlines on Targets.
+- Deadlines on Targets, converting Units.
 - Accounts, login, multi-user, sync, offline mode, PWA install, notifications.
 - Dark theme, theming, i18n, custom fonts, animations.
 - Backend changes (including CORS) - use the Vite proxy.

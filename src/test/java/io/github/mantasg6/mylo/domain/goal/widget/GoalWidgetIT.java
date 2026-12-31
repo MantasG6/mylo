@@ -23,10 +23,11 @@ import io.github.mantasg6.mylo.domain.goal.Goal;
 import io.github.mantasg6.mylo.domain.goal.GoalRepository;
 import io.github.mantasg6.mylo.domain.goal.GoalResponse;
 import io.github.mantasg6.mylo.domain.widget.Widget;
+import io.github.mantasg6.mylo.domain.widget.WidgetCreateRequest;
 import io.github.mantasg6.mylo.domain.widget.WidgetRepository;
-import io.github.mantasg6.mylo.domain.widget.WidgetRequest;
 import io.github.mantasg6.mylo.domain.widget.WidgetResponse;
 import io.github.mantasg6.mylo.domain.widget.WidgetType;
+import io.github.mantasg6.mylo.domain.widget.WidgetUpdateRequest;
 import io.github.mantasg6.mylo.domain.workspace.Workspace;
 import io.github.mantasg6.mylo.domain.workspace.WorkspaceRepository;
 
@@ -87,7 +88,7 @@ public class GoalWidgetIT extends BaseIT {
 
     @Test
     void POST_shouldReturnCreated_whenValidRequest() {
-        WidgetRequest request = WidgetRequest.builder()
+        WidgetCreateRequest request = WidgetCreateRequest.builder()
                 .workspaceId(workspace.getId())
                 .type(WidgetType.GOAL)
                 .position(2)
@@ -115,7 +116,7 @@ public class GoalWidgetIT extends BaseIT {
 
     @Test
     void POST_shouldReturnNotFoundAndRollback_whenGoalNotFound() {
-        WidgetRequest request = WidgetRequest.builder()
+        WidgetCreateRequest request = WidgetCreateRequest.builder()
                 .workspaceId(workspace.getId())
                 .type(WidgetType.GOAL)
                 .position(2)
@@ -141,7 +142,7 @@ public class GoalWidgetIT extends BaseIT {
     void PATCH_shouldReturnNotFoundAndRollback_whenNewGoalNotFound() {
         Widget widget = widgetRepository.save(new Widget(workspace, 1, WidgetType.GOAL));
         goalWidgetRepository.save(new GoalWidget(widget, goal));
-        WidgetRequest request = WidgetRequest.builder()
+        WidgetUpdateRequest request = WidgetUpdateRequest.builder()
                 .workspaceId(workspace.getId())
                 .position(2)
                 .contentId(99L)

@@ -26,4 +26,13 @@ public class WidgetErrorMessage {
     public static final String POSITION_TAKEN(Long workspaceId, Integer position) {
         return String.format("Position %d is already taken in Workspace with id %d.", position, workspaceId);
     }
+
+    /**
+     * Widget type change message.
+     *
+     * @return Message for the user.
+     */
+    public static final String TYPE_CHANGE() {
+        return "Widget type cannot be changed";
+    }
 }

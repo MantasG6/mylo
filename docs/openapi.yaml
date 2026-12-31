@@ -46,7 +46,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/GoalRequest"
+              $ref: "#/components/schemas/GoalCreateRequest"
         description: Details of the Goal to be created.
         required: true
       responses:
@@ -72,8 +72,7 @@ paths:
     get:
       description: |-
         Get the Progress of a Goal on one Effective Date.
-        Returns an amount of 0 when nothing is logged for that day, and currently also when the Goal
-        does not exist (see https://github.com/MantasG6/mylo/issues/3).
+        Returns an amount of 0 when nothing is logged for that day.
       operationId: getProgress
       parameters:
       - description: ID of the Goal the Progress is logged for.
@@ -99,6 +98,8 @@ paths:
           description: The Progress for that day.
         "400":
           $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
       summary: Get the Progress of a Goal on one Effective Date.
       tags:
       - Progress
@@ -209,7 +210,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/GoalRequest"
+              $ref: "#/components/schemas/GoalUpdateRequest"
         description: Details to update.
         required: true
       responses:
@@ -249,7 +250,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/WidgetRequest"
+              $ref: "#/components/schemas/WidgetCreateRequest"
         description: Details of the Widget to create.
         required: true
       responses:
@@ -339,7 +340,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/WidgetRequest"
+              $ref: "#/components/schemas/WidgetUpdateRequest"
         description: Details to update.
         required: true
       responses:
@@ -507,21 +508,51 @@ components:
       description: A resource referenced by the path or the request body does not
         exist.
   schemas:
-    GoalRequest:
+    GoalCreateRequest:
       type: object
-      description: |-
-        Details of a Goal to create or update.
-        On update, omitted fields keep their current value.
+      description: Details of a Goal to create.
       properties:
         name:
           type: string
-          description: "Name of the Goal, 1-25 characters. Required on create."
+          description: "Name of the Goal, 1-25 characters."
           maxLength: 25
           minLength: 1
         target:
           type: number
-          description: "Target amount of the Goal: up to 9 integer and 3 decimal digits.\
-            \ Its unit and time span are whatever the user decides. Required on create."
+          description: "Target amount of the Goal: 0 or more, up to 9 integer and\
+            \ 3 decimal digits."
+          minimum: 0
+        targetPeriod:
+          type: string
+          description: "Period the Target is meant for. Defaults to `NONE`: the time\
+            \ span is whatever the user decides."
+          enum:
+          - NONE
+          - DAY
+          - WEEK
+          - MONTH
+          - YEAR
+          - LIFETIME
+        targetUnit:
+          type: string
+          description: "Unit of the Target. Defaults to `NONE`: amounts are plain\
+            \ numbers."
+          enum:
+          - NONE
+          - EUR
+          - USD
+          - GBP
+          - TIMES
+          - PAGES
+          - STEPS
+          - MINUTES
+          - HOURS
+          - KILOMETERS
+          - KILOGRAMS
+          - LITERS
+      required:
+      - name
+      - target
     GoalResponse:
       type: object
       description: "A Goal: something the user wants to achieve, measured against\
@@ -540,12 +571,80 @@ components:
           description: Name of the Goal.
         target:
           type: number
-          description: Target amount of the Goal. Its unit and time span are whatever
-            the user decides.
+          description: Target amount of the Goal.
+        targetPeriod:
+          type: string
+          description: Period the Target is meant for; `NONE` when the time span is
+            whatever the user decides.
+          enum:
+          - NONE
+          - DAY
+          - WEEK
+          - MONTH
+          - YEAR
+          - LIFETIME
+        targetUnit:
+          type: string
+          description: Unit of the Target; `NONE` when amounts are plain numbers.
+          enum:
+          - NONE
+          - EUR
+          - USD
+          - GBP
+          - TIMES
+          - PAGES
+          - STEPS
+          - MINUTES
+          - HOURS
+          - KILOMETERS
+          - KILOGRAMS
+          - LITERS
         updatedAt:
           type: string
           format: date-time
           description: When the Goal was last changed.
+    GoalUpdateRequest:
+      type: object
+      description: |-
+        Details of a Goal to update.
+        Omitted fields keep their current value.
+      properties:
+        name:
+          type: string
+          description: "New name of the Goal, 1-25 characters."
+          maxLength: 25
+          minLength: 1
+        target:
+          type: number
+          description: "New Target amount of the Goal: 0 or more, up to 9 integer\
+            \ and 3 decimal digits."
+          minimum: 0
+        targetPeriod:
+          type: string
+          description: New Period the Target is meant for. `NONE` clears it.
+          enum:
+          - NONE
+          - DAY
+          - WEEK
+          - MONTH
+          - YEAR
+          - LIFETIME
+        targetUnit:
+          type: string
+          description: New Unit of the Target. `NONE` clears it. Amounts are not converted.
+          enum:
+          - NONE
+          - EUR
+          - USD
+          - GBP
+          - TIMES
+          - PAGES
+          - STEPS
+          - MINUTES
+          - HOURS
+          - KILOMETERS
+          - KILOGRAMS
+          - LITERS
     GoalWidgetResponse:
       type: object
       description: "A Widget of type `GOAL`, showing a GoalResponse."
@@ -629,8 +728,9 @@ components:
         amount:
           type: number
           description: "Amount logged for the Effective Date, replacing any amount\
-            \ logged before: up to 9 integer and 3 decimal digits. An amount of 0\
-            \ removes the Progress for that day."
+            \ logged before: 0 or more, up to 9 integer and 3 decimal digits. An amount\
+            \ of 0 removes the Progress for that day."
+          minimum: 0
       required:
       - amount
     ProgressResponse:
@@ -671,34 +771,34 @@ components:
               name:
               - Goal name must be 1-25 characters
       description: Problem Details with the validation errors per field.
-    WidgetRequest:
+    WidgetCreateRequest:
       type: object
-      description: |-
-        Details of a Widget to create or update.
-        On update, omitted fields keep their current value.
+      description: Details of a Widget to create.
       properties:
         contentId:
           type: integer
           format: int64
-          description: "ID of the Widget Content: the Goal's ID when `type` is `GOAL`.\
-            \ Required on create; on update, switches the Widget to other content."
+          description: "ID of the Widget Content: the Goal's ID when `type` is `GOAL`."
         position:
           type: integer
           format: int32
           description: "Position of the Widget in its Workspace: a whole number above\
-            \ 0, not already taken in that Workspace. Required on create."
+            \ 0, not already taken by another Widget in that Workspace."
           minimum: 1
         type:
           type: string
-          description: "Type of the Widget, deciding what its Widget Content is. Required\
-            \ on create; changing it on update is not supported yet."
+          description: "Type of the Widget, deciding what its Widget Content is."
           enum:
           - GOAL
         workspaceId:
           type: integer
           format: int64
-          description: "ID of the Workspace the Widget belongs to. Required on create;\
-            \ on update, moves the Widget to another Workspace."
+          description: ID of the Workspace the Widget belongs to.
+      required:
+      - contentId
+      - position
+      - type
+      - workspaceId
     WidgetResponse:
       description: "A Widget: one tile at a Position in a Workspace, showing its Widget\
         \ Content."
@@ -708,6 +808,34 @@ components:
         propertyName: type
       oneOf:
       - $ref: "#/components/schemas/GoalWidgetResponse"
+    WidgetUpdateRequest:
+      type: object
+      description: |-
+        Details of a Widget to update.
+        Omitted fields keep their current value.
+      properties:
+        contentId:
+          type: integer
+          format: int64
+          description: "ID of the Widget Content to switch the Widget to: the Goal's\
+            \ ID when the Widget's type is `GOAL`."
+        position:
+          type: integer
+          format: int32
+          description: "New Position of the Widget in its Workspace: a whole number\
+            \ above 0, not already taken by another Widget in that Workspace."
+          minimum: 1
+        type:
+          type: string
+          description: Current type of the Widget. It may only be repeated; a different
+            type is rejected with 400.
+          enum:
+          - GOAL
+        workspaceId:
+          type: integer
+          format: int64
+          description: ID of the Workspace to move the Widget to. The Widget keeps
+            its Position unless `position` is given too.
     WorkspaceRequest:
       type: object
       description: Details of a Workspace to create or update.

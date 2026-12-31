@@ -10,7 +10,9 @@ import lombok.Builder;
  *
  * @param id ID of the Goal.
  * @param name Name of the Goal.
- * @param target Target amount of the Goal. Its unit and time span are whatever the user decides.
+ * @param target Target amount of the Goal.
+ * @param targetUnit Unit of the Target; {@code NONE} when amounts are plain numbers.
+ * @param targetPeriod Period the Target is meant for; {@code NONE} when the time span is whatever the user decides.
  * @param createdAt When the Goal was created.
  * @param updatedAt When the Goal was last changed.
  */
@@ -19,6 +21,8 @@ public record GoalResponse(
     Long id,
     String name,
     BigDecimal target,
+    TargetUnit targetUnit,
+    TargetPeriod targetPeriod,
     Instant createdAt,
     Instant updatedAt
 ) {}
