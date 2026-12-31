@@ -18,7 +18,7 @@ Read the full diff for the range, and enough of the code around it to know what 
 - **Correctness:** loading, empty and error states, requests that finish out of order or fail, state that goes stale, date handling, and types that match `docs/openapi.yaml`. For users, check phone and desktop layouts, keyboard use, labels and contrast. For security, check for unescaped content and for tokens that leak.
 - **Standards:** it follows `CONTEXT.md`, the ADRs and the neighbouring code, and is no more complicated than it needs to be.
 
-Run `npm run build` in `frontend/` yourself, and compare the result with `docs/ui-spec.md`. Open the running app when you have a browser to do it with, and say so in your report when you could not.
+Run `npm run build` in `mobile/` yourself, and compare the result with `docs/ui-spec.md`. Open the running app when you have a browser to do it with, and say so in your report when you could not.
 
 Confirm a problem before you report it, by tracing the code or running it.
 

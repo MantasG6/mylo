@@ -31,7 +31,7 @@ How messages travel depends on your tools:
 - The main checkout belongs to the user. Start shell commands with `cd <worktree> &&` and use worktree paths for file edits.
 - Files have one owner, because teammates editing the same file overwrite each other:
   - backend-developer: `src/`, `pom.xml`, `docs/openapi.yaml`, `docker-compose.yml`, `.github/`
-  - frontend-developer: `frontend/`, `docs/ui-spec.md`, `docs/screenshots/`
+  - frontend-developer: `mobile/`, `docs/ui-spec.md`, `docs/screenshots/`
   - designer: `docs/adr/`
   - planner: `CONTEXT.md`, `README.md`
 - The worktree has one git index, so commit by path: `git add <your paths>`, then `git commit -m "<message>" -- <your paths>`.

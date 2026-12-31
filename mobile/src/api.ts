@@ -1,4 +1,6 @@
 // Types and fetch helper for the Mylo API (docs/openapi.yaml).
+import Constants from 'expo-constants'
+import { Platform } from 'react-native'
 
 export type TargetUnit =
   | 'NONE' | 'EUR' | 'USD' | 'GBP' | 'TIMES' | 'PAGES' | 'STEPS'
@@ -16,10 +18,25 @@ export class ApiError extends Error {
   }
 }
 
+const base = apiAddress()
+
+/** Where the API is. Expo writes EXPO_PUBLIC_* values into the bundle at build time. */
+function apiAddress(): string {
+  const configured = process.env.EXPO_PUBLIC_API_URL?.replace(/\/+$/, '')
+  if (configured) return configured
+  if (__DEV__) {
+    // The machine that serves the app also runs the backend. On a phone, hostUri holds its address.
+    const host = Platform.OS === 'web' ? location.hostname : Constants.expoConfig?.hostUri?.replace(/:\d+$/, '')
+    return `http://${host || 'localhost'}:8080`
+  }
+  if (Platform.OS === 'web') return '' // served from the API's own address
+  throw new Error('EXPO_PUBLIC_API_URL is not set. Builds for phones need the address of the Mylo API.')
+}
+
 export async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
   let res: Response
   try {
-    res = await fetch(`/api${path}`, {
+    res = await fetch(`${base}/api${path}`, {
       method,
       headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -32,10 +49,4 @@ export async function api<T>(method: string, path: string, body?: unknown): Prom
     throw new ApiError(res.status, problem.detail, problem.errors)
   }
   return res.status === 204 ? (undefined as T) : res.json()
-}
-
-/** Today as YYYY-MM-DD in the browser's local time zone. */
-export function today(): string {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
