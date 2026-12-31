@@ -10,7 +10,7 @@ import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
- * Lets web pages served from other origins call the API, e.g. the Expo web app during development.
+ * Lets web pages served from other origins call the API, e.g. the web app on the Expo dev server.
  * Off unless {@code mylo.cors.allowed-origins} lists at least one origin.
  *
  */
