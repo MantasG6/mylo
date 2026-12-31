@@ -108,16 +108,17 @@ public class DatabaseUpgradeIT {
     }
 
     @Test
-    void startup_shouldNotLimitUnitsInDatabase() {
+    void startup_shouldNotLimitUnitsAndPeriodsInDatabase() {
         List<String> checks = jdbcTemplate.queryForList("""
                 select pg_get_constraintdef(oid) from pg_constraint
-                where conrelid = 'goals'::regclass and contype = 'c'
+                where conrelid in ('goals'::regclass, 'widgets'::regclass) and contype = 'c'
                 """, String.class);
 
-        // the Period is a plain enum column, so its constraint shows that the query finds them
+        // the Widget type is a plain enum column, so its constraint shows that the query finds them
         assertThat(checks)
-                .anyMatch(check -> check.contains("target_period"))
-                .noneMatch(check -> check.contains("target_unit"));
+                .anyMatch(check -> check.contains("(type)"))
+                .noneMatch(check -> check.contains("target_unit"))
+                .noneMatch(check -> check.contains("target_period"));
     }
 
     @Test
