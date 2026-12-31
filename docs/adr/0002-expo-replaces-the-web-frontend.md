@@ -16,12 +16,11 @@ Flutter was considered. It draws its web version on a canvas, which gives a wors
 
 Mylo has one frontend: an Expo (React Native) app in TypeScript that runs on Android, iOS and the web.
 
-It is introduced in two steps. First it is built in `mobile/` with every current screen and flow, while `frontend/` and the jar stay as they are. Then it replaces `frontend/`, and the jar serves its web export instead of the Vite build.
+It lives in `mobile/` and replaces `frontend/` in one step, because Mylo has no users yet who would need a transition. The jar serves its web export instead of the Vite build.
 
 ## Consequences
 
 - Screens and flows are written once for all three platforms. Where a platform needs its own control, such as the date picker, the app has a separate file for it.
-- Until the switch there are two frontends, and a change to the UI may have to be made in both. The jar keeps serving the old one.
 - The Expo SDK decides the versions of React, React Native and the related libraries. They are upgraded together with the SDK, not one by one, even when newer versions exist.
 - iOS apps can be built in Expo's cloud without a Mac, but cloud and store builds need an Expo account, which only the project owner can supply. Type checks and the web export do not need one.
 - In production the jar serves both the web app and the API from one origin, so the web app needs no CORS there. CORS is off by default and exists for development and for hosting the web app separately; allowed origins are listed exactly.
