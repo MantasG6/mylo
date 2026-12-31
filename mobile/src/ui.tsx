@@ -86,9 +86,9 @@ export function Row({ onPress, disabled, active, first, style, children }: {
   )
 }
 
-/** A Goal in a Row: a long Target wraps before it squeezes the name. */
+/** A Goal in a Row: when both don't fit, the name and the Target wrap in proportion to their length. */
 export const rowStyles = StyleSheet.create({
-  name: { flex: 1, minWidth: '40%' },
+  name: { flexGrow: 1, flexShrink: 1, minWidth: 0 },
   target: { flexShrink: 1, minWidth: 0, textAlign: 'right' },
 })
 
