@@ -2,7 +2,11 @@
 import Constants from 'expo-constants'
 import { Platform } from 'react-native'
 
-export type Goal = { id: number; name: string; target: number }
+export type TargetUnit =
+  | 'NONE' | 'EUR' | 'USD' | 'GBP' | 'TIMES' | 'PAGES' | 'STEPS'
+  | 'MINUTES' | 'HOURS' | 'KILOMETERS' | 'KILOGRAMS' | 'LITERS'
+export type TargetPeriod = 'NONE' | 'DAY' | 'WEEK' | 'MONTH' | 'YEAR' | 'LIFETIME'
+export type Goal = { id: number; name: string; target: number; targetUnit: TargetUnit; targetPeriod: TargetPeriod }
 export type Widget = { id: number; type: 'GOAL'; workspaceId: number; position: number; content: Goal | null }
 export type Workspace = { id: number; name: string; widgets: Widget[] }
 export type Progress = { amount: number; id: object | null } // id is null when nothing is logged

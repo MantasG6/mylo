@@ -77,7 +77,7 @@ export function Row({ onPress, disabled, active, first, style, children }: {
   const ref = useFirstFocus<ComponentRef<typeof View>>(first)
   return (
     <Pressable ref={ref} role="button" disabled={disabled} onPress={onPress}
-      {...(Platform.OS === 'web' ? { 'aria-current': active ? 'page' : undefined } : { 'aria-selected': active })}
+      {...(Platform.OS === 'web' ? { 'aria-current': active ? 'true' : undefined } : { 'aria-selected': active })}
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
         styles.row, (pressed || hovered) && styles.pressed, active && styles.active, disabled && styles.disabled, style,
       ]}>
@@ -86,7 +86,13 @@ export function Row({ onPress, disabled, active, first, style, children }: {
   )
 }
 
-/** Look of a field's input, shared with DateField. */
+/** A Goal in a Row: a long Target wraps before it squeezes the name. */
+export const rowStyles = StyleSheet.create({
+  name: { flex: 1, minWidth: '40%' },
+  target: { flexShrink: 1, minWidth: 0, textAlign: 'right' },
+})
+
+/** Look of a field's input, shared with DateField and SelectField. */
 export const fieldStyles = StyleSheet.create({
   field: { gap: 4 },
   input: {

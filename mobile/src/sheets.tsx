@@ -1,12 +1,15 @@
 // The contents of the sheets. The screen that opens one puts it in its <Sheet>.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ComponentProps } from 'react'
 import { View } from 'react-native'
-import { api, type Goal, type Progress, type Workspace } from './api'
+import { api, type Goal, type Progress, type TargetPeriod, type TargetUnit, type Workspace } from './api'
 import { today } from './dates'
 import { DateField } from './DateField'
-import { Actions, Button, Field, FormError, Row, T } from './ui'
+import { SelectField } from './SelectField'
+import { PERIODS, targetText } from './target'
+import { Actions, Button, Field, FormError, Row, rowStyles, T } from './ui'
+import { formatNumber, readAmount, tidyAmount, UNITS } from './units'
 import { useAction } from './useAction'
-import { checkName, checkNumber, hasErrors, toNumber, type Invalid } from './validation'
+import { checkAmount, checkName, hasErrors, type Invalid } from './validation'
 
 type Action = ReturnType<typeof useAction>
 
@@ -16,14 +19,31 @@ const messagesFor = (field: string, invalid: Invalid, action: Action) => {
   return message ? [message] : action.error?.errors?.[field]
 }
 
+/** Input for an amount in a Unit, which the label names. */
+function AmountField({ label, unit, value, onChangeText, ...field }: {
+  unit: TargetUnit
+  value: string
+  onChangeText: (text: string) => void
+} & Omit<ComponentProps<typeof Field>, 'value' | 'onChangeText' | 'inputMode' | 'autoComplete' | 'onBlur'>) {
+  return (
+    <Field {...field} label={UNITS[unit].label ? `${label} (${UNITS[unit].label})` : label}
+      inputMode="decimal" autoComplete="off" value={value} onChangeText={onChangeText}
+      onBlur={() => {
+        const tidy = tidyAmount(value, unit)
+        if (tidy !== value) onChangeText(tidy) // only a real change counts as typing
+      }} />
+  )
+}
+
 /** Log Progress for one Goal on an Effective Date (default today). */
 export function LogForm({ goal, onClose, onSaved }: {
   goal: Goal
   onClose: () => void
-  onSaved?: (goalId: number, day: string, amount: number) => void
+  onSaved?: (day: string, amount: number) => void
 }) {
   const [day, setDay] = useState(today)
   const [amount, setAmount] = useState('')
+  const [saved, setSaved] = useState<number>() // stored for this day
   const [invalid, setInvalid] = useState<Invalid>({})
   const touched = useRef(false) // the user typed an Amount for this day: a late load must not overwrite it
   const load = useAction()
@@ -34,7 +54,8 @@ export function LogForm({ goal, onClose, onSaved }: {
     if (day) load.run(async () => {
       try {
         const p = await api<Progress>('GET', `/goals/${goal.id}/progress/${day}`)
-        if (!stale && !touched.current) setAmount(p.id ? String(p.amount) : '')
+        if (!stale) setSaved(p.amount)
+        if (!stale && !touched.current) setAmount(p.id ? formatNumber(p.amount, goal.targetUnit) : '')
       } catch (e) {
         if (!stale && !touched.current) setAmount('')
         throw e
@@ -47,13 +68,13 @@ export function LogForm({ goal, onClose, onSaved }: {
     if (save.busy || load.busy) return
     const problems: Invalid = {
       effectiveDate: !day ? 'Choose a day' : day > today() ? 'Choose today or an earlier day' : undefined,
-      amount: checkNumber(amount),
+      amount: checkAmount(amount, goal.targetUnit, saved),
     }
     setInvalid(problems)
     if (hasErrors(problems)) return
     save.run(async () => {
-      const p = await api<Progress>('PUT', `/goals/${goal.id}/progress/${day}`, { amount: toNumber(amount) })
-      onSaved?.(goal.id, day, p.amount)
+      const p = await api<Progress>('PUT', `/goals/${goal.id}/progress/${day}`, { amount: readAmount(amount, goal.targetUnit).value })
+      onSaved?.(day, p.amount)
       onClose()
     })
   }
@@ -63,8 +84,8 @@ export function LogForm({ goal, onClose, onSaved }: {
       <FormError error={load.error} onRetry={load.retry} />
       <FormError error={save.error} fields={['amount', 'effectiveDate']} onRetry={submit} />
       <DateField label="Effective Date" value={day} max={today()} messages={messagesFor('effectiveDate', invalid, save)}
-        onChange={(d) => { touched.current = false; setInvalid({}); setDay(d) }} />
-      <Field label="Amount" first inputMode="decimal" value={amount} messages={messagesFor('amount', invalid, save)}
+        onChange={(d) => { touched.current = false; setInvalid({}); setSaved(undefined); setDay(d) }} />
+      <AmountField label="Amount" first unit={goal.targetUnit} value={amount} messages={messagesFor('amount', invalid, save)}
         onChangeText={(text) => { touched.current = true; setAmount(text) }} onSubmitEditing={submit} />
       <T size="hint" muted>Replaces the amount for this day. 0 clears it.</T>
       <Actions>
@@ -75,24 +96,38 @@ export function LogForm({ goal, onClose, onSaved }: {
   )
 }
 
-/** Name + Target inputs with their state and checks, shared by the Goal sheet and the Goal picker. */
+const GOAL_FIELDS = ['name', 'target', 'targetUnit', 'targetPeriod']
+
+/** Name, Target, Unit and Period inputs with their state and checks, shared by the Goal sheet and the Goal picker. */
 function useGoalFields(action: Action, onSubmit: () => void, goal?: Goal) {
   const [name, setName] = useState(goal?.name ?? '')
-  const [target, setTarget] = useState(goal ? String(goal.target) : '')
+  const [target, setTarget] = useState(goal ? formatNumber(goal.target, goal.targetUnit) : '')
+  const [targetUnit, setTargetUnit] = useState<TargetUnit>(goal?.targetUnit ?? 'NONE')
+  const [targetPeriod, setTargetPeriod] = useState<TargetPeriod>(goal?.targetPeriod ?? 'NONE')
   const [invalid, setInvalid] = useState<Invalid>({})
   return {
     /** The request body, or undefined after showing what is wrong. */
     read() {
-      const problems = { name: checkName(name, 25), target: checkNumber(target) }
+      const problems = { name: checkName(name, 25), target: checkAmount(target, targetUnit, goal?.target) }
       setInvalid(problems)
-      if (!hasErrors(problems)) return { name: name.trim(), target: toNumber(target) }
+      if (!hasErrors(problems)) return { name: name.trim(), target: readAmount(target, targetUnit).value, targetUnit, targetPeriod }
     },
     render: (editable = true) => (
       <>
         <Field label="Name" first value={name} onChangeText={setName} editable={editable}
           messages={messagesFor('name', invalid, action)} onSubmitEditing={onSubmit} />
-        <Field label="Target" inputMode="decimal" value={target} onChangeText={setTarget} editable={editable}
+        <AmountField label="Target" unit={targetUnit} value={target} onChangeText={setTarget} editable={editable}
           messages={messagesFor('target', invalid, action)} onSubmitEditing={onSubmit} />
+        <SelectField label="Unit" value={targetUnit} options={UNITS} disabled={!editable}
+          messages={messagesFor('targetUnit', invalid, action)}
+          onChange={(unit) => {
+            setTargetUnit(unit)
+            setTarget((text) => tidyAmount(text, unit)) // 20 becomes 20.00 for a currency
+            setInvalid({}) // another Unit allows other decimals
+          }} />
+        {goal && targetUnit !== goal.targetUnit && <T size="hint" muted>Amounts already logged keep their numbers.</T>}
+        <SelectField label="Period" value={targetPeriod} options={PERIODS} disabled={!editable} onChange={setTargetPeriod}
+          messages={messagesFor('targetPeriod', invalid, action)} />
       </>
     ),
   }
@@ -119,7 +154,7 @@ export function GoalForm({ goal, onClose, onSaved, onDelete }: {
 
   return (
     <>
-      <FormError error={action.error} fields={['name', 'target']} onRetry={submit} />
+      <FormError error={action.error} fields={GOAL_FIELDS} onRetry={submit} />
       {fields.render()}
       <Actions>
         <Button label="Cancel" onPress={onClose} />
@@ -158,7 +193,7 @@ export function GoalPicker({ onClose, onPick }: { onClose: () => void; onPick: (
           {goals.map((g) => (
             <View role="listitem" key={g.id}>
               <Row disabled={action.busy} onPress={() => pick(g)}>
-                <T style={{ flex: 1, minWidth: 0 }}>{g.name}</T><T muted>{g.target}</T>
+                <T style={rowStyles.name}>{g.name}</T><T muted style={rowStyles.target}>{targetText(g)}</T>
               </Row>
             </View>
           ))}
@@ -200,7 +235,7 @@ function NewGoalForm({ onPick, onClose, onCancel, onCreated }: {
 
   return (
     <>
-      <FormError error={action.error} fields={['name', 'target']} onRetry={submit} />
+      <FormError error={action.error} fields={GOAL_FIELDS} onRetry={submit} />
       {fields.render(!created)}
       <Actions>
         <Button label="Cancel" disabled={action.busy} onPress={onCancel} />

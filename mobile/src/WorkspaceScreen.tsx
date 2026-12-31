@@ -5,8 +5,10 @@ import { fromDay, useToday } from './dates'
 import { Grid, LoadingTiles, Screen } from './Screen'
 import { Sheet } from './Sheet'
 import { Confirm, GoalPicker, LogForm, Menu, NameForm } from './sheets'
+import { targetText } from './target'
 import { colors, fonts, radius, useLayout } from './theme'
 import { Button, FormError, Heading, MenuButton, T } from './ui'
+import { formatAmount, formatNumber, UNITS } from './units'
 import { useAction } from './useAction'
 import { useWorkspaces } from './workspaces'
 
@@ -55,12 +57,12 @@ export function WorkspaceScreen({ workspace }: { workspace: Workspace }) {
     return () => clearTimeout(timer)
   }, [pastLog])
 
-  function onLogged(goalId: number, date: string, amount: number) {
+  function onLogged(goal: Goal, date: string, amount: number) {
     if (date === day) {
-      setProgress((p) => ({ day, amounts: { ...(p.day === day ? p.amounts : {}), [goalId]: amount } }))
+      setProgress((p) => ({ day, amounts: { ...(p.day === day ? p.amounts : {}), [goal.id]: amount } }))
     } else {
       const label = fromDay(date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
-      setPastLog({ goalId, text: `Logged ${amount} for ${label}` })
+      setPastLog({ goalId: goal.id, text: `Logged ${formatAmount(amount, goal.targetUnit)} for ${label}` })
     }
   }
 
@@ -130,7 +132,7 @@ export function WorkspaceScreen({ workspace }: { workspace: Workspace }) {
             { label: 'Change Goal', onPress: () => setSheet({ kind: 'pick', widget: sheet.widget }) },
             { label: 'Remove from Workspace', onPress: () => remove(sheet.widget), danger: true },
           ]} />}
-          {sheet.kind === 'log' && <LogForm goal={sheet.goal} onClose={close} onSaved={onLogged} />}
+          {sheet.kind === 'log' && <LogForm goal={sheet.goal} onClose={close} onSaved={(date, amount) => onLogged(sheet.goal, date, amount)} />}
           {sheet.kind === 'pick' && <GoalPicker onClose={close} onPick={(goal) => pickGoal(goal, sheet.widget)} />}
           {sheet.kind === 'rename' && <NameForm name={workspace.name} onCancel={close} onSave={async (name) => {
             await api('PATCH', `/workspaces/${workspace.id}`, { name })
@@ -179,14 +181,23 @@ function WidgetTile({ widget, amount, note, onMenu, onPick, onLog }: {
     )
   }
   const done = amount !== undefined && amount >= goal.target
-  const percent = amount === undefined ? 0 : goal.target > 0 ? Math.max(0, Math.min(100, (amount / goal.target) * 100)) : 100
+  const percent = amount === undefined || amount < 0 ? 0 : // older Progress can be negative
+    goal.target > 0 ? Math.min(100, (amount / goal.target) * 100) : 100
+  const unit = goal.targetUnit
+  const daily = goal.targetPeriod === 'NONE' || goal.targetPeriod === 'DAY' // only then today's amount can be held against the Target
+  // Before "/ 20 pages" the Unit is left out, except a currency's sign.
+  const write = daily && !UNITS[unit].currency ? formatNumber : formatAmount
   return (
     <View style={styles.tile}>
       <Heading level={3} style={styles.besideMenu}>{goal.name}</Heading>
-      <T muted>Today: <T style={fonts.title}>{amount ?? '–'}</T> / {goal.target}</T>
-      <View style={styles.bar}>
-        <View style={[styles.fill, { width: `${percent}%` }, done && styles.done]} />
-      </View>
+      <T muted>
+        Today: <T style={fonts.title}>{amount === undefined ? '–' : write(amount, unit)}</T>{daily && ` / ${formatAmount(goal.target, unit)}`}
+      </T>
+      {daily ? (
+        <View style={styles.bar}>
+          <View style={[styles.fill, { width: `${percent}%` }, done && styles.done]} />
+        </View>
+      ) : <T muted>Target {targetText(goal)}</T>}
       {note && <T size="hint" muted role="status">{note}</T>}
       <Button label="Log" variant="primary" onPress={() => onLog(goal)} style={styles.tileButton} />
       <MenuButton label="Widget menu" onPress={onMenu} style={styles.menu} />

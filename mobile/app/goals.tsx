@@ -4,7 +4,8 @@ import { api, type Goal } from '../src/api'
 import { LoadingRows, Screen } from '../src/Screen'
 import { Sheet } from '../src/Sheet'
 import { Confirm, GoalForm, LogForm } from '../src/sheets'
-import { Button, FormError, Heading, Row, T } from '../src/ui'
+import { targetText } from '../src/target'
+import { Button, FormError, Heading, Row, rowStyles, T } from '../src/ui'
 import { useAction } from '../src/useAction'
 import { useWorkspaces } from '../src/workspaces'
 
@@ -48,7 +49,7 @@ export default function GoalsScreen() {
           {goals.map((g) => (
             <View role="listitem" key={g.id} style={styles.item}>
               <Row onPress={() => setSheet({ kind: 'edit', goal: g })} style={styles.grow}>
-                <T style={styles.grow}>{g.name}</T><T muted>Target {g.target}</T><T muted aria-hidden>›</T>
+                <T style={rowStyles.name}>{g.name}</T><T muted style={rowStyles.target}>Target {targetText(g)}</T><T muted aria-hidden>›</T>
               </Row>
               <Button label="Log" onPress={() => setSheet({ kind: 'log', goal: g })} style={styles.log} />
             </View>
