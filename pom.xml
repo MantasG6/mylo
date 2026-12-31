@@ -182,14 +182,14 @@
                     </execution>
                 </executions>
             </plugin>
-            <!-- Builds frontend/ into target/classes/static (see frontend/vite.config.ts), so the jar serves the UI.
+            <!-- Exports the web app in mobile/ into target/classes/static, so the jar serves it.
                  Bound to prepare-package, so `test` doesn't build it; skip with -Dskip.npm -Dskip.installnodenpm. -->
             <plugin>
                 <groupId>com.github.eirslett</groupId>
                 <artifactId>frontend-maven-plugin</artifactId>
                 <version>2.0.2</version>
                 <configuration>
-                    <workingDirectory>frontend</workingDirectory>
+                    <workingDirectory>mobile</workingDirectory>
                     <nodeVersion>v22.23.0</nodeVersion>
                 </configuration>
                 <executions>
@@ -208,7 +208,17 @@
                         <id>npm-build</id>
                         <phase>prepare-package</phase>
                         <goals><goal>npm</goal></goals>
-                        <configuration><arguments>run build</arguments></configuration>
+                        <configuration>
+                            <arguments>run build -- --output-dir ../target/classes/static</arguments>
+                            <environmentVariables>
+                                <CI>1</CI>
+                                <EXPO_NO_TELEMETRY>1</EXPO_NO_TELEMETRY>
+                                <!-- The page calls the API on its own address, whatever a developer has set
+                                     in the shell or in mobile/.env. -->
+                                <EXPO_NO_DOTENV>1</EXPO_NO_DOTENV>
+                                <EXPO_PUBLIC_API_URL/>
+                            </environmentVariables>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>
