@@ -12,7 +12,7 @@ jobs:
           distribution: temurin
           java-version: 25
           cache: maven
-      # package also builds the UI (frontend-maven-plugin); *IT classes need an explicit -Dtest
+      # package also type checks and exports the web app (frontend-maven-plugin); *IT classes need an explicit -Dtest
       - run: ./mvnw -B package -Dtest='*Test,*IT'
 
   mobile:
@@ -28,5 +28,7 @@ jobs:
           cache: npm
           cache-dependency-path: mobile/package-lock.json
       - run: npm ci
-      - run: npm run typecheck
-      - run: npx expo export --platform all
+      # the build job covers the type check and the web app
+      - run: npx expo export --platform android --platform ios
+        env:
+          EXPO_NO_TELEMETRY: 1
