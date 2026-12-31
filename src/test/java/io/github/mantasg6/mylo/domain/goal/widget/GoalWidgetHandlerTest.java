@@ -20,6 +20,8 @@ import io.github.mantasg6.mylo.domain.goal.GoalMapper;
 import io.github.mantasg6.mylo.domain.goal.GoalNotFoundException;
 import io.github.mantasg6.mylo.domain.goal.GoalRepository;
 import io.github.mantasg6.mylo.domain.goal.GoalResponse;
+import io.github.mantasg6.mylo.domain.goal.TargetPeriod;
+import io.github.mantasg6.mylo.domain.goal.TargetUnit;
 import io.github.mantasg6.mylo.domain.widget.Widget;
 import io.github.mantasg6.mylo.domain.widget.WidgetContentMapper;
 import io.github.mantasg6.mylo.domain.widget.WidgetRepository;
@@ -208,6 +210,8 @@ public class GoalWidgetHandlerTest {
                         GoalResponse.builder()
                                 .id(11L)
                                 .name("Goal #1")
+                                .targetUnit(TargetUnit.NONE)
+                                .targetPeriod(TargetPeriod.NONE)
                                 .build()
                 ).build();
         WidgetResponse<GoalResponse> expectedPlain = WidgetResponse.<GoalResponse>builder()

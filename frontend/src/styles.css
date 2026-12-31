@@ -53,7 +53,7 @@ button:disabled { opacity: .6; cursor: default; }
 /* Inputs */
 .field { display: grid; gap: 4px; }
 .field span { font-size: 13px; color: var(--muted); }
-.field input {
+.field input, .field select {
   height: 44px;
   padding: 0 12px;
   border: 1px solid var(--border);
@@ -62,7 +62,7 @@ button:disabled { opacity: .6; cursor: default; }
   background: var(--surface);
   color: inherit;
 }
-.field input[aria-invalid="true"] { border-color: var(--danger); }
+.field [aria-invalid="true"] { border-color: var(--danger); }
 .field small { font-size: 13px; color: var(--danger); }
 form { display: grid; gap: 16px; }
 
@@ -159,7 +159,8 @@ li.placeholder { height: 56px; border-radius: 8px; }
   font-weight: 400;
 }
 .row.active { background: var(--primary-soft); }
-.row > span:first-child { flex: 1; }
+.row > span { overflow-wrap: anywhere; }
+.row > span:first-child { flex: 1; min-width: 40%; }
 @media (hover: hover) { .row:hover:not(:disabled):not(.active) { background: var(--bg); } }
 .goal-row { display: flex; gap: 8px; align-items: center; }
 .goal-row .secondary { min-height: 56px; }

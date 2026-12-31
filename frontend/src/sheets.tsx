@@ -1,9 +1,34 @@
 // Sheets used by more than one screen.
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { api, today, type Goal, type Progress } from './api'
-import { Actions, Field, FormError, Sheet, useAction } from './ui'
+import { useEffect, useRef, useState, type ComponentProps, type FormEvent } from 'react'
+import { api, today, type Goal, type Progress, type TargetUnit } from './api'
+import { PERIODS, targetText } from './target'
+import { Actions, Field, FormError, SelectField, Sheet, useAction } from './ui'
+import { formatNumber, readAmount, tidyAmount, UNITS } from './units'
 
 const submit = (fn: () => void) => (e: FormEvent) => { e.preventDefault(); fn() }
+
+/** Input for an amount in a Unit. A text input, because a number input can't show grouping or the local separators. */
+function AmountField({ label, unit, value, saved, onChange, ...field }: {
+  label: string
+  unit: TargetUnit
+  value: string
+  saved?: number // the stored amount: valid even with more decimals than the Unit allows
+  onChange: (text: string) => void
+} & Omit<ComponentProps<typeof Field>, 'label' | 'value' | 'onChange'>) {
+  const ref = useRef<HTMLInputElement>(null)
+  const read = readAmount(value, unit)
+  const problem = read.value === saved ? '' : read.problem
+  useEffect(() => ref.current?.setCustomValidity(problem), [problem])
+  return (
+    <Field {...field} ref={ref} label={UNITS[unit].label ? `${label} (${UNITS[unit].label})` : label}
+      type="text" inputMode="decimal" autoComplete="off" required
+      value={value} onChange={(e) => onChange(e.target.value)}
+      onBlur={() => {
+        const tidy = tidyAmount(value, unit)
+        if (tidy !== value) onChange(tidy) // only a real change counts as typing
+      }} />
+  )
+}
 
 /** Log Progress for one Goal on an Effective Date (default today). */
 export function LogSheet({ goal, onClose, onSaved }: {
@@ -13,6 +38,7 @@ export function LogSheet({ goal, onClose, onSaved }: {
 }) {
   const [date, setDate] = useState(today())
   const [amount, setAmount] = useState('')
+  const [saved, setSaved] = useState<number>()
   const touched = useRef(false) // the user typed an Amount for this date: a late load must not overwrite it
   const load = useAction()
   const save = useAction()
@@ -22,7 +48,8 @@ export function LogSheet({ goal, onClose, onSaved }: {
     if (date) load.run(async () => {
       try {
         const p = await api<Progress>('GET', `/goals/${goal.id}/progress/${date}`)
-        if (!stale && !touched.current) setAmount(p.id ? String(p.amount) : '')
+        if (!stale) setSaved(p.amount)
+        if (!stale && !touched.current) setAmount(p.id ? formatNumber(p.amount, goal.targetUnit) : '')
       } catch (e) {
         if (!stale && !touched.current) setAmount('')
         throw e
@@ -34,16 +61,16 @@ export function LogSheet({ goal, onClose, onSaved }: {
   return (
     <Sheet title={goal.name} onClose={onClose}>
       <form onSubmit={submit(() => save.run(async () => {
-        const p = await api<Progress>('PUT', `/goals/${goal.id}/progress/${date}`, { amount: Number(amount) })
+        const p = await api<Progress>('PUT', `/goals/${goal.id}/progress/${date}`, { amount: readAmount(amount, goal.targetUnit).value })
         onSaved?.(goal.id, date, p.amount)
         onClose()
       }))}>
         <FormError error={load.error} fields={[]} onRetry={load.retry} />
         <FormError error={save.error} fields={['amount', 'effectiveDate']} onRetry={save.retry} />
         <Field label="Effective Date" name="effectiveDate" type="date" required max={today()}
-          value={date} onChange={(e) => { touched.current = false; setDate(e.target.value) }} error={save.error} />
-        <Field label="Amount" name="amount" type="number" min="0" step="0.001" required data-autofocus
-          value={amount} onChange={(e) => { touched.current = true; setAmount(e.target.value) }} error={save.error} />
+          value={date} onChange={(e) => { touched.current = false; setSaved(undefined); setDate(e.target.value) }} error={save.error} />
+        <AmountField label="Amount" name="amount" unit={goal.targetUnit} data-autofocus
+          value={amount} saved={saved} onChange={(text) => { touched.current = true; setAmount(text) }} error={save.error} />
         <p className="hint">Replaces the amount for this day. 0 clears it.</p>
         <Actions busy={save.busy} disabled={load.busy} onCancel={onClose} />
       </form>
@@ -51,19 +78,39 @@ export function LogSheet({ goal, onClose, onSaved }: {
   )
 }
 
-/** Name + Target inputs, shared by the Goal sheet and the Goal picker. */
+const GOAL_FIELDS = ['name', 'target', 'targetUnit', 'targetPeriod']
+
+/** Name, Target, Unit and Period inputs, shared by the Goal sheet and the Goal picker. */
 function GoalFields({ goal, error }: { goal?: Goal; error: ReturnType<typeof useAction>['error'] }) {
+  const [unit, setUnit] = useState(goal?.targetUnit ?? 'NONE')
+  const [target, setTarget] = useState(goal ? formatNumber(goal.target, goal.targetUnit) : '')
   return (
     <>
       <Field label="Name" name="name" required maxLength={25} defaultValue={goal?.name} error={error} autoFocus data-autofocus />
-      <Field label="Target" name="target" type="number" min="0" step="0.001" required defaultValue={goal?.target} error={error} />
+      <AmountField label="Target" name="target" unit={unit} value={target} saved={goal?.target} onChange={setTarget} error={error} />
+      <SelectField label="Unit" name="targetUnit" value={unit} error={error}
+        onChange={(e) => {
+          const next = e.target.value as TargetUnit
+          setUnit(next)
+          setTarget(tidyAmount(target, next)) // 20 becomes 20.00 for a currency
+        }}
+        options={Object.entries(UNITS).map(([value, { name }]) => [value, name])} />
+      {goal && unit !== goal.targetUnit && <p className="hint">Amounts already logged keep their numbers.</p>}
+      <SelectField label="Period" name="targetPeriod" defaultValue={goal?.targetPeriod ?? 'NONE'} error={error}
+        options={Object.entries(PERIODS).map(([value, { name }]) => [value, name])} />
     </>
   )
 }
 
 const goalFromForm = (form: HTMLFormElement) => {
   const data = new FormData(form)
-  return { name: String(data.get('name')), target: Number(data.get('target')) }
+  const targetUnit = String(data.get('targetUnit')) as TargetUnit
+  return {
+    name: String(data.get('name')),
+    target: readAmount(String(data.get('target')), targetUnit).value,
+    targetUnit,
+    targetPeriod: String(data.get('targetPeriod')),
+  }
 }
 
 /** Create a Goal, or edit / delete an existing one. */
@@ -89,7 +136,7 @@ export function GoalSheet({ goal, onClose, onChanged }: { goal?: Goal; onClose: 
           done()
         })
       }}>
-        <FormError error={action.error} fields={['name', 'target']} onRetry={action.retry} />
+        <FormError error={action.error} fields={GOAL_FIELDS} onRetry={action.retry} />
         <GoalFields goal={goal} error={action.error} />
         <Actions busy={action.busy} onCancel={onClose} />
         {goal && <button type="button" className="danger" onClick={() => setConfirming(true)}>Delete Goal</button>}
@@ -125,7 +172,7 @@ export function GoalPicker({ title, onClose, onPick }: { title: string; onClose:
             onClose()
           })
         }}>
-          <FormError error={action.error} fields={['name', 'target']} onRetry={action.retry} />
+          <FormError error={action.error} fields={GOAL_FIELDS} onRetry={action.retry} />
           <GoalFields error={action.error} />
           <Actions busy={action.busy} onCancel={() => setCreating(false)} />
         </form>
@@ -136,7 +183,7 @@ export function GoalPicker({ title, onClose, onPick }: { title: string; onClose:
             {goals?.map((g) => (
               <li key={g.id}>
                 <button className="row" disabled={action.busy} onClick={() => pick(g)}>
-                  <span>{g.name}</span><span className="muted num">{g.target}</span>
+                  <span>{g.name}</span><span className="muted num">{targetText(g)}</span>
                 </button>
               </li>
             ))}

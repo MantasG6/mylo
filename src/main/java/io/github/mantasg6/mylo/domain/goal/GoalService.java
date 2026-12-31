@@ -67,6 +67,8 @@ public class GoalService {
 
         Optional.ofNullable(request.name()).ifPresent(goal::setName);
         Optional.ofNullable(request.target()).ifPresent(goal::setTarget);
+        Optional.ofNullable(request.targetUnit()).ifPresent(goal::setTargetUnit);
+        Optional.ofNullable(request.targetPeriod()).ifPresent(goal::setTargetPeriod);
 
         return mapper.toDto(repository.save(goal));
     }

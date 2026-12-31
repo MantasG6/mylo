@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { api, ApiError, today, type Goal, type Progress, type Widget, type Workspace } from './api'
 import { ConfirmSheet, GoalPicker, LogSheet, NameSheet } from './sheets'
+import { targetText } from './target'
 import { FormError, Menu, useAction } from './ui'
+import { formatAmount, formatNumber, UNITS } from './units'
 
 type SheetState =
   | { kind: 'log'; goal: Goal }
@@ -93,14 +95,23 @@ export function WorkspaceScreen({ workspace, onChanged, onSwitch }: {
           const done = amount !== undefined && amount >= goal.target
           const pct = amount === undefined || amount < 0 ? 0 : // older Progress can be negative
             goal.target > 0 ? Math.min(100, (amount / goal.target) * 100) : 100
+          const unit = goal.targetUnit
+          const daily = goal.targetPeriod === 'NONE' || goal.targetPeriod === 'DAY' // only then today's amount can be held against the Target
+          // Before "/ 20 pages" the Unit is left out, except a currency's sign.
+          const write = daily && !UNITS[unit].currency ? formatNumber : formatAmount
           return (
             <div key={w.id} className="tile">
               {menu}
               <h3>{goal.name}</h3>
-              <p className="num muted">Today: <strong className="amount">{amount ?? '–'}</strong> / {goal.target}</p>
-              <div className="bar">
-                <div className={done ? 'full' : ''} style={{ width: `${pct}%` }} />
-              </div>
+              <p className="num muted">
+                Today: <strong className="amount">{amount === undefined ? '–' : write(amount, unit)}</strong>
+                {daily && ` / ${formatAmount(goal.target, unit)}`}
+              </p>
+              {daily ? (
+                <div className="bar">
+                  <div className={done ? 'full' : ''} style={{ width: `${pct}%` }} />
+                </div>
+              ) : <p className="num muted">Target {targetText(goal)}</p>}
               {pastLog?.goalId === goal.id && <p className="hint" role="status">{pastLog.text}</p>}
               <button className="primary" onClick={() => setSheet({ kind: 'log', goal })}>Log</button>
             </div>
@@ -117,7 +128,7 @@ export function WorkspaceScreen({ workspace, onChanged, onSwitch }: {
           onSaved={(goalId, date, amount) => {
             if (date === day) return setProgress((p) => ({ day, amounts: { ...(p.day === day ? p.amounts : {}), [goalId]: amount } }))
             const label = new Date(`${date}T00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
-            setPastLog({ goalId, text: `Logged ${amount} for ${label}` })
+            setPastLog({ goalId, text: `Logged ${formatAmount(amount, sheet.goal.targetUnit)} for ${label}` })
           }} />
       )}
       {sheet?.kind === 'pick' && (

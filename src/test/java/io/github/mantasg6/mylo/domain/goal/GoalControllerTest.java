@@ -214,6 +214,70 @@ public class GoalControllerTest {
     }
 
     @Test
+    void POST_shouldPassUnitAndPeriod_whenGiven() {
+        GoalCreateRequest request = GoalCreateRequest.builder()
+                .name("Read")
+                .target(new BigDecimal("20"))
+                .targetUnit(TargetUnit.PAGES)
+                .targetPeriod(TargetPeriod.WEEK)
+                .build();
+        GoalResponse expected = GoalResponse.builder()
+                .id(1L)
+                .name("Read")
+                .target(new BigDecimal("20"))
+                .targetUnit(TargetUnit.PAGES)
+                .targetPeriod(TargetPeriod.WEEK)
+                .build();
+        when(goalService.createGoal(request)).thenReturn(expected);
+
+        GoalResponse actual = restTestClient.post().uri("/api/goals")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("""
+                        {"name":"Read","target":20,"targetUnit":"PAGES","targetPeriod":"WEEK"}""")
+                .exchange()
+                .expectStatus().isCreated()
+                .expectBody(GoalResponse.class)
+                .returnResult()
+                .getResponseBody();
+
+        assertThat(actual).isEqualTo(expected);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "pages", "eur", "" })
+    void POST_shouldReturnBadRequest_whenUnitUnknown(String unit) {
+        ValidationProblemDetail actual = restTestClient.post().uri("/api/goals")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"name\":\"Read\",\"target\":20,\"targetUnit\":\"" + unit + "\"}")
+                .exchange()
+                .expectStatus().isBadRequest()
+                .expectBody(ValidationProblemDetail.class)
+                .returnResult()
+                .getResponseBody();
+
+        assertThat(actual.getDetail()).isEqualTo("Invalid JSON request");
+        assertThat(actual.getErrors())
+                .isEqualTo(Map.of("targetUnit", List.of("must be a valid targetunit")));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "FORTNIGHT", "week", "" })
+    void POST_shouldReturnBadRequest_whenPeriodUnknown(String period) {
+        ValidationProblemDetail actual = restTestClient.post().uri("/api/goals")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"name\":\"Read\",\"target\":20,\"targetPeriod\":\"" + period + "\"}")
+                .exchange()
+                .expectStatus().isBadRequest()
+                .expectBody(ValidationProblemDetail.class)
+                .returnResult()
+                .getResponseBody();
+
+        assertThat(actual.getDetail()).isEqualTo("Invalid JSON request");
+        assertThat(actual.getErrors())
+                .isEqualTo(Map.of("targetPeriod", List.of("must be a valid targetperiod")));
+    }
+
+    @Test
     void PATCH_shouldReturnBadRequest_whenTargetNegative() {
         GoalUpdateRequest invalidRequest = GoalUpdateRequest.builder()
                 .target(new BigDecimal("-0.001"))
@@ -280,6 +344,61 @@ public class GoalControllerTest {
                 .getResponseBody();
 
         assertThat(actual).isEqualTo(expected);
+    }
+
+    @Test
+    void PATCH_shouldPassUnitNone_whenClearingUnit() {
+        GoalUpdateRequest request = GoalUpdateRequest.builder().targetUnit(TargetUnit.NONE).build();
+        GoalResponse expected = GoalResponse.builder()
+                .id(1L)
+                .targetUnit(TargetUnit.NONE)
+                .targetPeriod(TargetPeriod.WEEK)
+                .build();
+        when(goalService.updateGoal(1L, request)).thenReturn(expected);
+
+        restTestClient.patch().uri("/api/goals/1")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"targetUnit\":\"NONE\"}")
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody(GoalResponse.class)
+                .isEqualTo(expected);
+    }
+
+    @Test
+    void PATCH_shouldPassPeriodNone_whenClearingPeriod() {
+        GoalUpdateRequest request = GoalUpdateRequest.builder().targetPeriod(TargetPeriod.NONE).build();
+        GoalResponse expected = GoalResponse.builder()
+                .id(1L)
+                .targetUnit(TargetUnit.PAGES)
+                .targetPeriod(TargetPeriod.NONE)
+                .build();
+        when(goalService.updateGoal(1L, request)).thenReturn(expected);
+
+        restTestClient.patch().uri("/api/goals/1")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"targetPeriod\":\"NONE\"}")
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody(GoalResponse.class)
+                .isEqualTo(expected);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "pages", "eur", "" })
+    void PATCH_shouldReturnBadRequest_whenUnitUnknown(String unit) {
+        ValidationProblemDetail actual = restTestClient.patch().uri("/api/goals/1")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"targetUnit\":\"" + unit + "\"}")
+                .exchange()
+                .expectStatus().isBadRequest()
+                .expectBody(ValidationProblemDetail.class)
+                .returnResult()
+                .getResponseBody();
+
+        assertThat(actual.getDetail()).isEqualTo("Invalid JSON request");
+        assertThat(actual.getErrors())
+                .isEqualTo(Map.of("targetUnit", List.of("must be a valid targetunit")));
     }
 
     @ParameterizedTest

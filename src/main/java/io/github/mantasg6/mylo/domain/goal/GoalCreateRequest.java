@@ -13,7 +13,9 @@ import lombok.Builder;
  * Details of a Goal to create.
  *
  * @param name Name of the Goal, 1-25 characters.
- * @param target Target amount of the Goal: 0 or more, up to 9 integer and 3 decimal digits. Its unit and time span are whatever the user decides.
+ * @param target Target amount of the Goal: 0 or more, up to 9 integer and 3 decimal digits.
+ * @param targetUnit Unit of the Target. Defaults to {@code NONE}: amounts are plain numbers.
+ * @param targetPeriod Period the Target is meant for. Defaults to {@code NONE}: the time span is whatever the user decides.
  */
 @Builder
 public record GoalCreateRequest(
@@ -38,5 +40,9 @@ public record GoalCreateRequest(
     @PositiveOrZero(
         message = "Target cannot be negative"
     )
-    BigDecimal target
+    BigDecimal target,
+
+    TargetUnit targetUnit,
+
+    TargetPeriod targetPeriod
 ) {}
