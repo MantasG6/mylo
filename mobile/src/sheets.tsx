@@ -1,9 +1,8 @@
 // The contents of the sheets. The screen that opens one puts it in its <Sheet>.
-import { useEffect, useRef, useState, type ComponentProps } from 'react'
+import { useEffect, useState } from 'react'
 import { View } from 'react-native'
-import { api, type Goal, type Progress, type TargetPeriod, type TargetUnit, type Workspace } from './api'
-import { today } from './dates'
-import { DateField } from './DateField'
+import { AmountField } from './AmountField'
+import { api, type Goal, type TargetPeriod, type TargetUnit, type Workspace } from './api'
 import { SelectField } from './SelectField'
 import { PERIODS, targetText } from './target'
 import { Actions, Button, Field, FormError, Row, rowStyles, T } from './ui'
@@ -17,83 +16,6 @@ type Action = ReturnType<typeof useAction>
 const messagesFor = (field: string, invalid: Invalid, action: Action) => {
   const message = invalid[field]
   return message ? [message] : action.error?.errors?.[field]
-}
-
-/** Input for an amount in a Unit, which the label names. */
-function AmountField({ label, unit, value, onChangeText, ...field }: {
-  unit: TargetUnit
-  value: string
-  onChangeText: (text: string) => void
-} & Omit<ComponentProps<typeof Field>, 'value' | 'onChangeText' | 'inputMode' | 'autoComplete' | 'onBlur'>) {
-  return (
-    <Field {...field} label={UNITS[unit].label ? `${label} (${UNITS[unit].label})` : label}
-      inputMode="decimal" autoComplete="off" value={value} onChangeText={onChangeText}
-      onBlur={() => {
-        const tidy = tidyAmount(value, unit)
-        if (tidy !== value) onChangeText(tidy) // only a real change counts as typing
-      }} />
-  )
-}
-
-/** Log Progress for one Goal on an Effective Date (default today). */
-export function LogForm({ goal, onClose, onSaved }: {
-  goal: Goal
-  onClose: () => void
-  onSaved?: (day: string, amount: number) => void
-}) {
-  const [day, setDay] = useState(today)
-  const [amount, setAmount] = useState('')
-  const [saved, setSaved] = useState<number>() // stored for this day
-  const [invalid, setInvalid] = useState<Invalid>({})
-  const touched = useRef(false) // the user typed an Amount for this day: a late load must not overwrite it
-  const load = useAction()
-  const save = useAction()
-
-  useEffect(() => {
-    let stale = false // a later day change wins over this response
-    if (day) load.run(async () => {
-      try {
-        const p = await api<Progress>('GET', `/goals/${goal.id}/progress/${day}`)
-        if (!stale) setSaved(p.amount)
-        if (!stale && !touched.current) setAmount(p.id ? formatNumber(p.amount, goal.targetUnit) : '')
-      } catch (e) {
-        if (!stale && !touched.current) setAmount('')
-        throw e
-      }
-    })
-    return () => { stale = true }
-  }, [day])
-
-  function submit() {
-    if (save.busy || load.busy) return
-    const problems: Invalid = {
-      effectiveDate: !day ? 'Choose a day' : day > today() ? 'Choose today or an earlier day' : undefined,
-      amount: checkAmount(amount, goal.targetUnit, saved),
-    }
-    setInvalid(problems)
-    if (hasErrors(problems)) return
-    save.run(async () => {
-      const p = await api<Progress>('PUT', `/goals/${goal.id}/progress/${day}`, { amount: readAmount(amount, goal.targetUnit).value })
-      onSaved?.(day, p.amount)
-      onClose()
-    })
-  }
-
-  return (
-    <>
-      <FormError error={load.error} onRetry={load.retry} />
-      <FormError error={save.error} fields={['amount', 'effectiveDate']} onRetry={submit} />
-      <DateField label="Effective Date" value={day} max={today()} messages={messagesFor('effectiveDate', invalid, save)}
-        onChange={(d) => { touched.current = false; setInvalid({}); setSaved(undefined); setDay(d) }} />
-      <AmountField label="Amount" first unit={goal.targetUnit} value={amount} messages={messagesFor('amount', invalid, save)}
-        onChangeText={(text) => { touched.current = true; setAmount(text) }} onSubmitEditing={submit} />
-      <T size="hint" muted>Replaces the amount for this day. 0 clears it.</T>
-      <Actions>
-        <Button label="Cancel" onPress={onClose} />
-        <Button label={save.busy ? 'Saving...' : 'Save'} variant="primary" disabled={save.busy || load.busy} onPress={submit} />
-      </Actions>
-    </>
-  )
 }
 
 const GOAL_FIELDS = ['name', 'target', 'targetUnit', 'targetPeriod']

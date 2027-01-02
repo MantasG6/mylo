@@ -3,13 +3,13 @@ import { StyleSheet, View } from 'react-native'
 import { api, type Goal } from '../src/api'
 import { LoadingRows, Screen } from '../src/Screen'
 import { Sheet } from '../src/Sheet'
-import { Confirm, GoalForm, LogForm } from '../src/sheets'
+import { Confirm, GoalForm } from '../src/sheets'
 import { targetText } from '../src/target'
 import { Button, FormError, Heading, Row, rowStyles, T } from '../src/ui'
 import { useAction } from '../src/useAction'
 import { useWorkspaces } from '../src/workspaces'
 
-type SheetState = { kind: 'edit'; goal?: Goal } | { kind: 'delete' | 'log'; goal: Goal }
+type SheetState = { kind: 'edit'; goal?: Goal } | { kind: 'delete'; goal: Goal }
 
 export default function GoalsScreen() {
   const { refresh, failed } = useWorkspaces()
@@ -47,11 +47,10 @@ export default function GoalsScreen() {
       {!!goals?.length && (
         <View role="list" style={styles.list}>
           {goals.map((g) => (
-            <View role="listitem" key={g.id} style={styles.item}>
-              <Row onPress={() => setSheet({ kind: 'edit', goal: g })} style={styles.grow}>
+            <View role="listitem" key={g.id}>
+              <Row onPress={() => setSheet({ kind: 'edit', goal: g })}>
                 <T style={rowStyles.name}>{g.name}</T><T muted style={rowStyles.target}>Target {targetText(g)}</T><T muted aria-hidden>›</T>
               </Row>
-              <Button label="Log" onPress={() => setSheet({ kind: 'log', goal: g })} style={styles.log} />
             </View>
           ))}
         </View>
@@ -64,7 +63,6 @@ export default function GoalsScreen() {
           {sheet.kind === 'delete' && <Confirm confirm="Delete Goal" onClose={() => setSheet({ kind: 'edit', goal: sheet.goal })}
             message="Deletes the Goal and all its Progress. Widgets showing it become Empty Widgets."
             onConfirm={() => remove(sheet.goal)} />}
-          {sheet.kind === 'log' && <LogForm goal={sheet.goal} onClose={close} />}
         </Sheet>
       )}
     </Screen>
@@ -73,14 +71,11 @@ export default function GoalsScreen() {
 
 function titleOf({ kind, goal }: SheetState): string {
   if (!goal) return 'New Goal'
-  return kind === 'edit' ? 'Edit Goal' : kind === 'delete' ? `Delete ${goal.name}?` : goal.name
+  return kind === 'edit' ? 'Edit Goal' : `Delete ${goal.name}?`
 }
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 44 },
   empty: { alignItems: 'center', gap: 16, marginVertical: 32 },
   list: { gap: 8 },
-  item: { flexDirection: 'row', gap: 8 },
-  grow: { flex: 1, minWidth: 0 },
-  log: { minHeight: 56 },
 })
