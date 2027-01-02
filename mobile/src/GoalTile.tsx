@@ -1,6 +1,6 @@
 // A Widget that shows a Goal: its amount on one Effective Date, and the fields to log Progress for that day.
-import { useEffect, useState } from 'react'
-import { Keyboard, Platform, StyleSheet, View } from 'react-native'
+import { useEffect, useRef, useState, type ComponentRef } from 'react'
+import { Keyboard, Platform, StyleSheet, TextInput, View } from 'react-native'
 import { AmountField } from './AmountField'
 import { api, ApiError, type Goal, type Progress } from './api'
 import { DateField } from './DateField'
@@ -29,6 +29,7 @@ export function GoalTile({ goal, today, amounts, onAmount, stale, refresh, onMen
   const [day, setDay] = useState(today)
   const [draft, setDraft] = useState<string | null>(null) // unsaved text
   const [invalid, setInvalid] = useState<string>()
+  const amountInput = useRef<ComponentRef<typeof TextInput>>(null)
   const load = useAction()
   const save = useAction()
 
@@ -81,12 +82,14 @@ export function GoalTile({ goal, today, amounts, onAmount, stale, refresh, onMen
 
   function submit() {
     if (!changed || save.busy) return
-    const problem = checkAmount(text, unit, saved)
+    const problem = checkAmount(text, unit)
     setInvalid(problem)
     if (problem) return
     // Written as leaving the field would. Otherwise a click on Retry changes the text, which removes Retry mid-click.
     setDraft(formatNumber(typed, unit))
     if (Platform.OS !== 'web') Keyboard.dismiss()
+    // Pressed with the keyboard: Submit and Retry disappear, and the focus would go with them.
+    else if (document.activeElement?.matches(':focus-visible')) amountInput.current?.focus()
     save.run(() => orRefresh(async () => {
       const progress = await api<Progress>('PUT', `/goals/${goal.id}/progress/${day}`, { amount: typed })
       onAmount(goal.id, day, progress.amount)
@@ -119,7 +122,7 @@ export function GoalTile({ goal, today, amounts, onAmount, stale, refresh, onMen
       ) : <T muted>Target {targetText(goal)}</T>}
       <DateField label="Effective Date" value={day} max={today} disabled={save.busy} onChange={chooseDay}
         messages={dayProblem ? [dayProblem] : undefined} />
-      <AmountField label="Amount" unit={unit} value={text} onChangeText={setText} onSubmitEditing={submit}
+      <AmountField label="Amount" inputRef={amountInput} unit={unit} value={text} onChangeText={setText} onSubmitEditing={submit}
         editable={!locked} selectTextOnFocus
         messages={!changed ? undefined : invalid ? [invalid] : save.error?.errors?.amount}
         after={

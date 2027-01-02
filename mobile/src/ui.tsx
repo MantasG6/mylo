@@ -1,5 +1,5 @@
 // The few shared UI pieces from the spec: text, buttons, rows, fields and errors.
-import { useId, type ComponentRef, type ReactNode } from 'react'
+import { useId, type ComponentRef, type ReactNode, type Ref } from 'react'
 import { Platform, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native'
 import type { ApiError } from './api'
 import { useFirstFocus } from './firstFocus'
@@ -147,11 +147,12 @@ export function FieldFrame({ label, messages, messagesId, children }: { label: s
   )
 }
 
-export function Field({ label, messages, first, after, ...input }: {
+export function Field({ label, messages, first, after, inputRef, ...input }: {
   label: string
   messages?: string[]
   first?: boolean
   after?: ReactNode // beside the input
+  inputRef?: Ref<ComponentRef<typeof TextInput>>
 } & TextInputProps) {
   const ref = useFirstFocus<ComponentRef<typeof TextInput>>(first)
   const messagesId = useId()
@@ -159,7 +160,7 @@ export function Field({ label, messages, first, after, ...input }: {
   return (
     <FieldFrame label={label} messages={messages} messagesId={messagesId}>
       <View style={styles.inputRow}>
-        <TextInput ref={ref} aria-label={label} placeholderTextColor={colors.muted}
+        <TextInput ref={inputRef ?? ref} aria-label={label} placeholderTextColor={colors.muted}
           enterKeyHint="done" blurOnSubmit={false}
           {...(Platform.OS === 'web' && invalid && { 'aria-invalid': true, 'aria-describedby': messagesId })}
           {...input} style={[fieldStyles.input, styles.grow, invalid && fieldStyles.invalid, input.editable === false && fieldStyles.disabled]} />

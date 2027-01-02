@@ -76,6 +76,7 @@ Actions:
 - The arrows change the amount in the field by 1, never below 0, and send nothing. Down is disabled at 0. From text that is no number they count from the saved amount.
 - `Submit`, or Enter / Done in the field, checks the amount and saves it. Without a change, Enter does nothing. Saving 0 clears the day.
 - While saving, the button says "Saving..." and the tile's fields are locked. Then the amount line and the bar update and `Submit` disappears; the Effective Date stays.
+- After Submit or Retry is pressed with the keyboard, the focus goes to Amount.
 - Changing the Effective Date discards unsaved text and shows the amount of the new day. The amount is locked until it is loaded; the date is not.
 - An incomplete or future date (typed in a browser) shows "Choose a day" or "Choose today or an earlier day" at once. Nothing is loaded and the amount is locked.
 
@@ -122,7 +123,7 @@ UI elements (build only these):
   - A stored Target with more decimals than its Unit allows can be saved again unchanged.
 - **Arrows** (beside Amount): two bordered 44x44 icon buttons, `▾` then `▴`, 4px apart, named "Decrease by 1" and "Increase by 1".
 - **Locked field or button**: 60% opacity.
-- **Widget tile**: `surface`, 1px border, radius 12, padding 16, gaps 8, min-height 120. A Goal's tile is a group named after the Goal, and screen readers announce its amount line when it changes. Nothing on a tile takes the focus by itself. Empty Widget and `+ Add Widget`: dashed border, muted text, no fill.
+- **Widget tile**: `surface`, 1px border, radius 12, padding 16, gaps 8, min-height 120. A Goal's tile is a group named after the Goal, and on Android and the web screen readers announce its amount line when it changes. Nothing on a tile takes the focus by itself. Empty Widget and `+ Add Widget`: dashed border, muted text, no fill.
 - **Progress bar**: height 8, track `border`, fill `primary` (`success` when amount >= Target, including Target 0), radius 999, no animation needed.
 - **Sheet**: bottom sheet on mobile (full width, max 90% of the height), centred dialog max-width 440 on desktop. Also used for confirms.
   - A screen shows one sheet at a time. When one leads to another (menu to Rename, edit to delete), the content is swapped.
