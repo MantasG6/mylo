@@ -10,12 +10,12 @@ Domain terms follow [CONTEXT.md](../CONTEXT.md). Use them in the UI copy too: "W
 
 - The API's jar serves the web version from its own address. Phone builds are given the address of the API.
 - "Today" = the device's local date as `YYYY-MM-DD`. It is checked every minute and when the app comes to the front.
-- Screenshots: phone [Workspace](screenshots/mobile-workspace.png), [Log Progress](screenshots/mobile-log-progress.png),
+- Screenshots: phone [Workspace](screenshots/mobile-workspace.png), [logging Progress](screenshots/mobile-log-progress.png),
   [Goals](screenshots/mobile-goals.png); desktop [Workspace](screenshots/desktop-workspace.png), [Goals](screenshots/desktop-goals.png).
 
 ## 2. Screens and navigation
 
-Two destinations only: **Workspace** (home) and **Goals**. Logging Progress is a sheet, not a screen.
+Two destinations only: **Workspace** (home) and **Goals**. Progress is logged on the Widget tiles of a Workspace, without a sheet.
 
 | Route | Screen |
 |---|---|
@@ -32,15 +32,16 @@ Switching Workspace: on mobile, tapping the Workspace name in the header opens a
 Shown:
 - Header: Workspace name (switcher on mobile), overflow menu: Rename, Delete Workspace.
 - Widgets as a grid of tiles, sorted by Position ascending.
-- **Goal Widget tile**: Goal name, today's amount, a `Log` button. Only today's amount is shown, never a total for the Period.
-  - No Period, or a day: "Today: 4 / 20 pages" and a progress bar (today's amount / Target, capped at 100%; empty for an older negative amount). A currency shows its sign on both numbers: "Today: €12.50 / €100.00".
+- **Goal Widget tile**, from top to bottom: Goal name, the amount line, a progress bar or the Target, and the fields to log Progress (2.3).
+  The amount line and the bar show the saved amount for the tile's Effective Date (default today), never unsaved text and never a total for the Period.
+  - No Period, or a day: "Today: 4 / 20 pages" and a progress bar (amount / Target, capped at 100%; empty for an older negative amount). A currency shows its sign on both numbers: "Today: €12.50 / €100.00".
   - Week, month, year or Lifetime: "Today: 4 pages", a second muted line "Target 20 pages a week", and no bar.
-  - After logging another day: "Logged €12.50 for 28 Dec" for about 3 seconds; the amount stays today's.
+  - Another day replaces "Today" with the short date: "28 Dec: 4 / 20 pages".
 - **Empty Widget tile**: muted dashed tile, text "Goal was deleted", button `Choose Goal`.
 - Last tile: dashed `+ Add Widget` tile.
 
 Actions:
-- `Log` -> Log Progress sheet (2.3).
+- Logging Progress on a tile (2.3).
 - Tile menu (kebab, top-right; its title is the Goal name, or "Empty Widget"): `Change Goal`, `Remove from Workspace` (no confirm: the Goal is kept).
 - `Choose Goal`, `Change Goal` and `+ Add Widget` share one Goal picker, which always offers `New Goal`.
 - `+ Add Widget` -> sheet listing Goals to pick from, plus `New Goal` (the inline Goal form of 2.2, creates the Goal then the Widget).
@@ -49,7 +50,7 @@ Actions:
 
 Endpoints:
 - `GET /api/workspaces` (list, includes Widgets with their Goal) - used for the switcher and this screen.
-- `GET /api/goals/{goalId}/progress/{today}` once per distinct Goal on screen.
+- `GET` and `PUT /api/goals/{goalId}/progress/{effectiveDate}` for each Goal Widget tile (2.3).
 - `POST /api/workspaces`, `PATCH /api/workspaces/{id}`, `DELETE /api/workspaces/{id}`.
 - `POST /api/widgets` `{type:"GOAL", workspaceId, contentId, position}`; `PATCH /api/widgets/{id}` `{contentId}`; `DELETE /api/widgets/{id}`.
 - `GET /api/goals` for the Goal picker; `POST /api/goals` for `New Goal`.
@@ -62,15 +63,27 @@ Actions:
 - Changing the Unit converts nothing: the Target keeps its number, rewritten for the new Unit (20 becomes 20.00). While a saved Goal's Unit is changed, a hint under the select says "Amounts already logged keep their numbers."
 - After a Goal is saved or deleted, Workspaces are re-fetched (tiles show Goal names).
 - Delete Goal (danger button below Save / Cancel in the edit sheet): confirm "Deletes the Goal and all its Progress. Widgets showing it become Empty Widgets."
-- `Log` on each row opens the same Log Progress sheet.
+- Progress is not logged here, only on the Widget tiles.
 Endpoints: `GET /api/goals`, `POST /api/goals`, `PATCH /api/goals/{id}`, `DELETE /api/goals/{id}`.
 
-### 2.3 Log Progress sheet
-Shown: Goal name, `Effective Date` (a date input on the web, the platform's own date picker on Android and iOS; default today, which is also the maximum), `Amount` (an amount input, section 3) prefilled with the Progress already logged that day.
-Hint under the amount: "Replaces the amount for this day. 0 clears it."
-Actions: `Save` (primary), `Cancel`. Changing the date re-fetches the amount for that day.
-Endpoints: `GET` then `PUT /api/goals/{goalId}/progress/{effectiveDate}` `{amount}`.
-After save: close sheet, update the tile in place (no full reload).
+### 2.3 Logging Progress on a tile
+Shown on every Goal Widget tile:
+- `Effective Date`: a date input on the web, the platform's own date picker on Android and iOS. Default today, which is also the maximum.
+- `Amount`: an amount input (section 3) with the saved amount for that day, or 0 ("0.00" for a currency) when nothing is logged. Focusing it selects the text. Beside it a down and an up arrow.
+- `Submit` (primary), last on the tile, only while the amount differs from the saved one. "4.0" is the same as 4; empty or invalid text is a change.
+
+Actions:
+- The arrows change the amount in the field by 1, never below 0, and send nothing. Down is disabled at 0. From text that is no number they count from the saved amount.
+- `Submit`, or Enter / Done in the field, checks the amount and saves it. Without a change, Enter does nothing. Saving 0 clears the day.
+- While saving, the button says "Saving..." and the tile's fields are locked. Then the amount line and the bar update and `Submit` disappears; the Effective Date stays.
+- Changing the Effective Date discards unsaved text and shows the amount of the new day. The amount is locked until it is loaded; the date is not.
+- An incomplete or future date (typed in a browser) shows "Choose a day" or "Choose today or an earlier day" at once. Nothing is loaded and the amount is locked.
+
+The tile keeps its Effective Date and unsaved text while the Workspaces are fetched again, and loses them when the user leaves the screen or changes its Goal.
+At midnight a tile goes to the new today, also from a past date. A tile with unsaved changes, or one that is saving, keeps its date.
+Widgets that show the same Goal each have their own Effective Date and unsaved text, but share the saved amounts.
+
+Endpoints: `GET /api/goals/{goalId}/progress/{effectiveDate}` once per Goal and day, unless Widgets ask at the same time; `PUT` on the same address with `{amount}`.
 
 ## 3. Visual design
 
@@ -106,13 +119,15 @@ UI elements (build only these):
   - A comma or a point works as the decimal separator. Thousands grouping is accepted the way the device's language writes it: "1,234" is 1234 in English and 1.234 in Lithuanian. A space or an apostrophe also groups thousands in every language, but only before exactly three digits: "12 5" is refused.
   - Leaving the field rewrites a valid number the local way: "1234.5" becomes "1,234.50" for a currency.
   - Refused before sending: "Enter a number" (empty), "Enter 0 or more", "Enter a number, like 1,234.50" (example in the device's language), "Use at most 2 decimals" (currencies; 3 for every other Unit).
-  - A stored amount with more decimals than its Unit allows can be saved again unchanged.
-- **Widget tile**: `surface`, 1px border, radius 12, padding 16, min-height 120. Empty Widget and `+ Add Widget`: dashed border, muted text, no fill.
+  - A stored Target with more decimals than its Unit allows can be saved again unchanged.
+- **Arrows** (beside Amount): two bordered 44x44 icon buttons, `▾` then `▴`, 4px apart, named "Decrease by 1" and "Increase by 1".
+- **Locked field or button**: 60% opacity.
+- **Widget tile**: `surface`, 1px border, radius 12, padding 16, gaps 8, min-height 120. A Goal's tile is a group named after the Goal, and screen readers announce its amount line when it changes. Nothing on a tile takes the focus by itself. Empty Widget and `+ Add Widget`: dashed border, muted text, no fill.
 - **Progress bar**: height 8, track `border`, fill `primary` (`success` when amount >= Target, including Target 0), radius 999, no animation needed.
 - **Sheet**: bottom sheet on mobile (full width, max 90% of the height), centred dialog max-width 440 on desktop. Also used for confirms.
   - A screen shows one sheet at a time. When one leads to another (menu to Rename, edit to delete), the content is swapped.
   - Escape, Android's Back and a tap outside close it, and focus returns to the button that opened it. From "Delete Goal" they lead back to Edit Goal.
-  - It focuses its first field; the Log sheet focuses Amount. Without a field it is the first action, or `Cancel` in a delete question and the Goal picker.
+  - It focuses its first field. Without a field it is the first action, or `Cancel` in a delete question and the Goal picker.
 - **Menu**: a sheet with one row per action and `Cancel`.
 - **Nav**: bottom bar (height 56, two items, icon + label) / sidebar.
 - **Banner**: inline error box, `danger` text on `#FBEDEC`, with `Retry`.
@@ -129,10 +144,11 @@ Mobile first; one breakpoint at **768px**, a second at **1200px** for columns on
 Tile order is always Position order, left to right, top to bottom.
 
 ## 6. Empty / loading / error states
-- **Loading**: first load shows grey placeholder tiles (no spinners, no animation). Until today's Progress loads, a tile shows "Today: –" in place of the amount, with an empty bar if it has one. Buttons show "Saving..." and are disabled while a request runs.
+- **Loading**: first load shows grey placeholder tiles (no spinners, no animation). Until its Progress loads, and without a usable Effective Date, a tile shows "–" in place of the amount, with an empty bar if it has one. Buttons show "Saving..." and are disabled while a request runs.
 - **Empty**: no Workspaces -> centred "Create your first Workspace" with name input + button. Empty Workspace -> only the `+ Add Widget` tile with hint "Add a Goal to keep yourself accountable". No Goals -> "No Goals yet" + `New Goal`.
 - **Checks before sending**, shown under the field: a name is required (Goal 25 characters, Workspace 20), and amounts follow section 3.
-- **Errors**: 400 -> show the `errors` map under the matching inputs, else `detail` above the form. 404/409 -> `detail` in the sheet (409: "That Position is taken - try again", and the Widgets are fetched again so the next try uses a free Position). A 404 while loading today's Progress means the Goal was deleted elsewhere: re-fetch the Workspaces so its tile becomes an Empty Widget; the other tiles keep their amounts. Network/5xx -> banner "Can't reach Mylo" + `Retry`. `Retry` on a form sends what the form shows now. Never lose what the user typed on error.
+- **Errors**: 400 -> show the `errors` map under the matching inputs, else `detail` above the form. 404/409 -> `detail` in the sheet (409: "That Position is taken - try again", and the Widgets are fetched again so the next try uses a free Position). A 404 while loading or saving Progress means the Goal was deleted elsewhere: re-fetch the Workspaces so its tile becomes an Empty Widget; the other tiles keep what they show. Network/5xx -> banner "Can't reach Mylo" + `Retry`. `Retry` on a form sends what the form shows now. Never lose what the user typed on error.
+- **Errors on a tile**: a failed load or save shows only on its own tile, between Amount and `Submit`, with `Retry` for that tile. After a failed save the text and `Submit` stay. A message about the amount goes under Amount, any other in the place of the banner.
 - **Failed refresh**: when fetching the Workspaces again fails, the Workspace's header and tiles are hidden, because they may be out of date. Only the banner shows, and grey placeholder tiles while its `Retry` runs. An open sheet stays open with what was typed. A sheet whose own save succeeded closes.
 
 ## 7. Out of scope (MVP)
