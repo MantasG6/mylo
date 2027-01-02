@@ -76,7 +76,7 @@ Actions:
 - The arrows change the amount in the field by 1, never below 0, and send nothing. Down is disabled at 0. From text that is no number they count from the saved amount.
 - `Submit`, or Enter / Done in the field, checks the amount and saves it. Without a change, Enter does nothing. Saving 0 clears the day.
 - While saving, the button says "Saving..." and the tile's fields are locked. Then the amount line and the bar update and `Submit` disappears; the Effective Date stays.
-- After Submit or Retry is pressed with the keyboard, the focus goes to Amount.
+- After Submit, or Retry after a failed save, is pressed with the keyboard, the focus goes to Amount.
 - Changing the Effective Date discards unsaved text and shows the amount of the new day. The amount is locked until it is loaded; the date is not.
 - An incomplete or future date (typed in a browser) shows "Choose a day" or "Choose today or an earlier day" at once. Nothing is loaded and the amount is locked.
 
