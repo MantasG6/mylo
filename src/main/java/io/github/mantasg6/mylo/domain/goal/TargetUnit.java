@@ -2,7 +2,7 @@ package io.github.mantasg6.mylo.domain.goal;
 
 /**
  * Unit of a Target: what its amount and the Progress towards it count. Mylo never converts between Units.
- * Stored by name, so never rename or remove a value. The names shown in the UI are in {@code frontend/src/units.ts}.
+ * Stored by name, so never rename or remove a value. The names shown in the UI are in {@code mobile/src/units.ts}.
  *
  */
 public enum TargetUnit {
