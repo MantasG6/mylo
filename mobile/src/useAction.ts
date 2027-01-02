@@ -20,5 +20,11 @@ export function useAction() {
       if (id === latest.current) setBusy(false)
     }
   }
-  return { busy, error, run, retry: () => run(last.current) }
+  /** Forgets the request: its outcome no longer shows. */
+  function reset() {
+    latest.current++
+    setBusy(false)
+    setError(null)
+  }
+  return { busy, error, run, reset, retry: () => run(last.current) }
 }

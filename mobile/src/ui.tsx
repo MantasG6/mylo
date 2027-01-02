@@ -56,14 +56,23 @@ export function Button({ label, onPress, variant = 'secondary', disabled, first,
   )
 }
 
-/** The kebab button; it opens a sheet with action rows. */
-export function MenuButton({ label, onPress, style }: { label: string; onPress: () => void; style?: StyleProp<ViewStyle> }) {
+/** A button that shows one character; `label` says what it does. */
+export function IconButton({ label, icon, onPress, disabled, style }: {
+  label: string
+  icon: string
+  onPress: () => void
+  disabled?: boolean
+  style?: StyleProp<ViewStyle>
+}) {
   return (
-    <Pressable role="button" aria-label={label} onPress={onPress} style={[styles.icon, style]}>
-      <T strong style={styles.kebab}>⋮</T>
+    <Pressable role="button" aria-label={label} disabled={disabled} onPress={onPress} style={[styles.icon, disabled && styles.disabled, style]}>
+      <T strong style={styles.iconText}>{icon}</T>
     </Pressable>
   )
 }
+
+/** The kebab button; it opens a sheet with action rows. */
+export const MenuButton = (props: { label: string; onPress: () => void; style?: StyleProp<ViewStyle> }) => <IconButton icon="⋮" {...props} />
 
 /** A bordered row that can be pressed: a Goal, a Workspace or a menu action. */
 export function Row({ onPress, disabled, active, first, style, children }: {
@@ -92,6 +101,22 @@ export const rowStyles = StyleSheet.create({
   target: { flexShrink: 1, minWidth: 0, textAlign: 'right' },
 })
 
+/** Look of a Widget's tile; the kebab button goes in its top right corner. */
+export const tileStyles = StyleSheet.create({
+  tile: {
+    flexGrow: 1,
+    minHeight: 120,
+    gap: 8,
+    padding: 16,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.tile,
+  },
+  besideMenu: { paddingRight: 40 },
+  menu: { position: 'absolute', top: 4, right: 4 },
+})
+
 /** Look of a field's input, shared with DateField and SelectField. */
 export const fieldStyles = StyleSheet.create({
   field: { gap: 4 },
@@ -106,6 +131,7 @@ export const fieldStyles = StyleSheet.create({
     fontSize: 15,
   },
   invalid: { borderColor: colors.danger },
+  disabled: { opacity: 0.6 },
 })
 
 /** The label above an input and the messages below it. */
@@ -121,16 +147,24 @@ export function FieldFrame({ label, messages, messagesId, children }: { label: s
   )
 }
 
-export function Field({ label, messages, first, ...input }: { label: string; messages?: string[]; first?: boolean } & TextInputProps) {
+export function Field({ label, messages, first, after, ...input }: {
+  label: string
+  messages?: string[]
+  first?: boolean
+  after?: ReactNode // beside the input
+} & TextInputProps) {
   const ref = useFirstFocus<ComponentRef<typeof TextInput>>(first)
   const messagesId = useId()
   const invalid = !!messages?.length
   return (
     <FieldFrame label={label} messages={messages} messagesId={messagesId}>
-      <TextInput ref={ref} aria-label={label} placeholderTextColor={colors.muted}
-        enterKeyHint="done" blurOnSubmit={false}
-        {...(Platform.OS === 'web' && invalid && { 'aria-invalid': true, 'aria-describedby': messagesId })}
-        {...input} style={[fieldStyles.input, invalid && fieldStyles.invalid]} />
+      <View style={styles.inputRow}>
+        <TextInput ref={ref} aria-label={label} placeholderTextColor={colors.muted}
+          enterKeyHint="done" blurOnSubmit={false}
+          {...(Platform.OS === 'web' && invalid && { 'aria-invalid': true, 'aria-describedby': messagesId })}
+          {...input} style={[fieldStyles.input, styles.grow, invalid && fieldStyles.invalid, input.editable === false && fieldStyles.disabled]} />
+        {after}
+      </View>
     </FieldFrame>
   )
 }
@@ -178,8 +212,9 @@ const styles = StyleSheet.create({
   onPrimary: { color: colors.surface },
   pressed: { backgroundColor: colors.bg },
   disabled: { opacity: 0.6 },
+  inputRow: { flexDirection: 'row', gap: 4 },
   icon: { width: touch, height: touch, alignItems: 'center', justifyContent: 'center', borderRadius: radius.control },
-  kebab: { fontSize: 20, lineHeight: 24 },
+  iconText: { fontSize: 20, lineHeight: 24 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -46,7 +46,7 @@ export function SelectField<Value extends string>({ label, value, options, onCha
     <FieldFrame label={label} messages={messages} messagesId={messagesId}>
       <Pressable ref={button} role="button" disabled={disabled} onPress={open} aria-label={`${label}, ${options[value].name}`}
         {...(Platform.OS === 'web' && { 'aria-haspopup': 'dialog', 'aria-describedby': invalid ? messagesId : undefined })}
-        style={[fieldStyles.input, styles.select, invalid && fieldStyles.invalid, disabled && styles.disabled]}>
+        style={[fieldStyles.input, styles.select, invalid && fieldStyles.invalid, disabled && fieldStyles.disabled]}>
         <T style={styles.name}>{options[value].name}</T>
         <T muted aria-hidden>▾</T>
       </Pressable>
@@ -56,7 +56,6 @@ export function SelectField<Value extends string>({ label, value, options, onCha
 
 const styles = StyleSheet.create({
   select: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  disabled: { opacity: 0.6 },
   list: { gap: 8 },
   name: { flex: 1, minWidth: 0 },
 })

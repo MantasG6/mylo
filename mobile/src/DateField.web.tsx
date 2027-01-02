@@ -4,12 +4,12 @@ import type { DateFieldProps } from './DateField'
 import { colors, radius, touch } from './theme'
 import { FieldFrame } from './ui'
 
-export function DateField({ label, value, max, onChange, messages }: DateFieldProps) {
+export function DateField({ label, value, max, onChange, messages, disabled }: DateFieldProps) {
   const messagesId = useId()
   const invalid = !!messages?.length
   return (
     <FieldFrame label={label} messages={messages} messagesId={messagesId}>
-      <input type="date" aria-label={label} value={value} max={max} onChange={(e) => onChange(e.target.value)}
+      <input type="date" aria-label={label} value={value} max={max} disabled={disabled} onChange={(e) => onChange(e.target.value)}
         aria-invalid={invalid} aria-describedby={invalid ? messagesId : undefined}
         style={{
           boxSizing: 'border-box',
@@ -20,6 +20,7 @@ export function DateField({ label, value, max, onChange, messages }: DateFieldPr
           borderRadius: radius.control,
           background: colors.surface,
           color: colors.text,
+          opacity: disabled ? 0.6 : 1,
           font: '15px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
         }} />
     </FieldFrame>

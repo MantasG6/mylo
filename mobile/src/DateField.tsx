@@ -11,9 +11,10 @@ export type DateFieldProps = {
   max: string
   onChange: (day: string) => void
   messages?: string[]
+  disabled?: boolean
 }
 
-export function DateField({ label, value, max, onChange, messages }: DateFieldProps) {
+export function DateField({ label, value, max, onChange, messages, disabled }: DateFieldProps) {
   const picker = {
     value: fromDay(value),
     maximumDate: fromDay(max),
@@ -23,11 +24,12 @@ export function DateField({ label, value, max, onChange, messages }: DateFieldPr
     <FieldFrame label={label} messages={messages}>
       {Platform.OS === 'ios' ? (
         <View style={styles.ios}>
-          <DateTimePicker {...picker} mode="date" display="compact" themeVariant="light" accentColor={colors.primary} accessibilityLabel={label} />
+          <DateTimePicker {...picker} disabled={disabled} mode="date" display="compact" themeVariant="light" accentColor={colors.primary} accessibilityLabel={label} />
         </View>
       ) : (
-        <Pressable role="button" onPress={() => DateTimePickerAndroid.open({ ...picker, mode: 'date' })}
-          aria-label={`${label}, ${format(value)}`} style={[fieldStyles.input, styles.android, !!messages?.length && fieldStyles.invalid]}>
+        <Pressable role="button" disabled={disabled} onPress={() => DateTimePickerAndroid.open({ ...picker, mode: 'date' })}
+          aria-label={`${label}, ${format(value)}`}
+          style={[fieldStyles.input, styles.android, !!messages?.length && fieldStyles.invalid, disabled && fieldStyles.disabled]}>
           <T>{format(value)}</T>
         </Pressable>
       )}
